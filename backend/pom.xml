@@ -9,10 +9,10 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.example</groupId>
-	<artifactId>mypage</artifactId>
+	<artifactId>mimamori</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>mypage</name>
-	<description>ドラッグストア会員マイページ（ポートフォリオ向け最小サンプル）</description>
+	<name>mimamori</name>
+	<description>見守り記録アプリ（ポートフォリオ向け最小サンプル）</description>
 	<licenses>
 		<license>
 			<name>MIT-0</name>
