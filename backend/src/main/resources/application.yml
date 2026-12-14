@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: mypage
+  config:
+    # .env（パスワードなどの秘密の値）を読み込みます。
+    # 起動するときのフォルダ（カレントディレクトリ）によって .env の見え方が変わるため、2か所を指定しています。
+    #   - リポジトリのルートで起動したとき → .env
+    #   - backend フォルダで起動したとき   → ../.env
+    # optional: を付けているので、見つからない方は無視されます。
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    # ${...} の部分は .env の値に置き換わります。
+    url: jdbc:mysql://localhost:3306/${MYSQL_DATABASE}
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
+  jpa:
+    hibernate:
+      # エンティティに合わせてテーブルを自動で作成・更新します（学習用の設定）。
+      ddl-auto: update
+    # 画面（レスポンス）を返し終わるまで DB 接続を開いたままにする機能を止めます。
+    # 推奨される設定で、false にしないと起動時に警告が出ます。
+    open-in-view: false

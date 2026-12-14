@@ -1,0 +1,51 @@
+/* 見た目は最小限です（このサンプルの主題ではないため） */
+body {
+  margin: 0;
+  font-family: sans-serif;
+  color: #222;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  background: #e8f3ec;
+}
+
+.header-title {
+  font-weight: bold;
+  color: inherit;
+  text-decoration: none;
+}
+
+.header-user {
+  margin-left: auto;
+}
+
+.container {
+  max-width: 480px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+form label {
+  display: block;
+  margin-bottom: 12px;
+}
+
+form input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+  margin-top: 4px;
+}
+
+.error {
+  color: #c00;
+}
+
+.message {
+  color: #060;
+}
