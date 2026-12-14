@@ -34,7 +34,9 @@ form label {
   margin-bottom: 12px;
 }
 
-form input {
+form input,
+form select,
+form textarea {
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -48,4 +50,51 @@ form input {
 
 .message {
   color: #060;
+}
+
+/* ここから下は見守り記録アプリで追加 */
+
+/* ログイン画面のアプリ名 */
+.app-name {
+  color: #555;
+  margin-top: -8px;
+}
+
+/* 一覧画面は表があるので、横幅を広めにする */
+.container-wide {
+  max-width: 900px;
+}
+
+/* 検索ボックスとボタンを横に並べる */
+.search-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.search-form input {
+  margin-top: 0;
+}
+
+/* 記録一覧の表 */
+.record-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.record-table th,
+.record-table td {
+  border: 1px solid #ccc;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.record-table th {
+  background: #e8f3ec;
+}
+
+/* 操作列（編集・削除）は折り返さない */
+.record-table td:last-child {
+  white-space: nowrap;
 }

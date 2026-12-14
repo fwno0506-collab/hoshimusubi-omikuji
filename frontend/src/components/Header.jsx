@@ -18,7 +18,7 @@ export default function Header({ loginId }) {
   return (
     <header className="header">
       {/* 画面内のリンクは <a href> ではなく <Link to> を使う（ページ全体を読み込み直さずに切り替わる） */}
-      <Link to="/member" className="header-title">ドラッグストア 会員マイページ</Link>
+      <Link to="/records" className="header-title">見守り記録アプリ</Link>
       <span className="header-user">{loginId} さん</span>
       <button type="button" onClick={handleLogout}>ログアウト</button>
     </header>
