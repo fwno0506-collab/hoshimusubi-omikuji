@@ -12,10 +12,10 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 会員（members テーブル）
+ * 会員（member テーブル）
  */
 @Entity
-@Table(name = "members")
+@Table(name = "member")
 @Getter
 @Setter
 public class Member {
