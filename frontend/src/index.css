@@ -98,3 +98,115 @@ form textarea {
 .template-table td:last-child {
   white-space: nowrap;
 }
+
+/* ここから下はプレビューと完成サンプルホームページで追加 */
+
+/* ヒーローセクション。背景の上に文字を重ねる */
+.hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 320px;
+  border-radius: 16px;
+  margin-bottom: 24px;
+  color: #fff;
+}
+
+/* 昼の空（夕方寄りのグラデーション） */
+.hero-day-night {
+  background: linear-gradient(180deg, #7ec8e3 0%, #f7c873 55%, #e88ca0 100%);
+}
+
+/* 夜の層。opacity を変えて、昼から夜へ変える */
+.hero-night {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #050914 0%, #10233f 60%, #2a4a6b 100%);
+}
+
+.hero-sun,
+.hero-moon {
+  position: absolute;
+  right: 48px;
+  top: 36px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+
+.hero-sun {
+  background: radial-gradient(circle, #fff3b0, #ffb703);
+}
+
+.hero-moon {
+  background: radial-gradient(circle at 35% 30%, #f4f1e8, #b9b3a4 60%, #888);
+}
+
+/* 動画ヒーロー。動画を背景いっぱいに敷く */
+.hero-video-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 文字はHTMLのまま、背景の上に重ねる */
+.hero-text {
+  position: relative;
+  padding: 40px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+
+.hero-text h2 {
+  font-size: 36px;
+  margin: 12px 0 8px;
+}
+
+.hero-badge {
+  display: inline-block;
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.hero-slider {
+  position: relative;
+  display: block;
+  padding: 0 40px 28px;
+}
+
+.hero-slider input {
+  width: 100%;
+}
+
+/* 3Dで傾くカードを横に並べる */
+.card-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.card-3d {
+  background: #fff;
+  border: 1px solid #d7e0ea;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 8px 24px rgba(16, 35, 63, 0.12);
+  transition: transform 0.15s ease-out;
+}
+
+/* 完成サンプルホームページ */
+.sample-home .hero {
+  border-radius: 0;
+}
+
+.sample-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: #e6eef7;
+}
