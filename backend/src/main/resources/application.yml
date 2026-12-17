@@ -1,6 +1,6 @@
 spring:
   application:
-    name: mimamori
+    name: hero-template-room
   config:
     # .env（パスワードなどの秘密の値）を読み込みます。
     # 起動するときのフォルダ（カレントディレクトリ）によって .env の見え方が変わるため、2か所を指定しています。

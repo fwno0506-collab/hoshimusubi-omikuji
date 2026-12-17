@@ -53,8 +53,8 @@ public class DataInitializer implements ApplicationRunner {
         // パスワードは BCrypt でハッシュ化してから保存する
         member.setPassword(passwordEncoder.encode(initialPassword));
         // 以下はデモ用の値（秘密の情報ではないのでコードに書いている）
-        member.setName("薬局 花子");
-        member.setEmail("hanako@example.com");
+        member.setName("サンプル 制作者");
+        member.setEmail("creator@example.com");
         member.setBirthdate(LocalDate.of(1990, 4, 1));
         memberRepository.save(member);
     }
