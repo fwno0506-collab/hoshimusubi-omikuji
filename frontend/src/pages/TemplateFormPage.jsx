@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { getAuthStatus } from '../api/auth.js'
-import { createWatchRecord, getWatchRecord, updateWatchRecord } from '../api/watchRecord.js'
+import { createTemplate, getTemplate, updateTemplate } from '../api/heroTemplate.js'
 import Header from '../components/Header.jsx'
-import { getNowForInput, toInputValue, toServerValue } from '../utils/dateTime.js'
 
-// 状態の選択肢
-const STATUS_OPTIONS = ['元気', '連絡なし', '体調不良', 'その他']
+// 種類・動きの種類・状態の選択肢
+const TYPE_OPTIONS = ['ヒーロー', 'カード']
+const MOTION_OPTIONS = ['昼から夜', '動画ヒーロー', '3Dカード', 'オープニング']
+const STATUS_OPTIONS = ['下書き', '完成']
 
 // 登録と編集の共通画面。
-// URL が /records/3/edit のように id を含むときは編集、/records/new のときは登録になる
-export default function RecordFormPage() {
+// URL が /templates/3/edit のように id を含むときは編集、/templates/new のときは登録になる
+export default function TemplateFormPage() {
   const navigate = useNavigate()
   // useParams で URL の :id の部分を取り出す。登録画面では undefined になる
   const { id } = useParams()
@@ -18,17 +19,17 @@ export default function RecordFormPage() {
 
   const [loginId, setLoginId] = useState('')
   const [form, setForm] = useState({
-    targetName: '',
+    title: '',
+    description: '',
+    type: TYPE_OPTIONS[0],
+    motionType: MOTION_OPTIONS[0],
     status: STATUS_OPTIONS[0],
-    memo: '',
-    recordedAt: getNowForInput(), // 記録日時の初期値は現在時刻
   })
   const [errorMessage, setErrorMessage] = useState('')
 
   // 画面を開いたときにログイン状態を確認する。
-  // 編集のときは、記録を1件取得して入力欄の初期値に入れる
+  // 編集のときは、テンプレートを1件取得して入力欄の初期値に入れる
   useEffect(() => {
-    // useEffect に渡す関数は async にできないので、中で async 関数を作って呼ぶ
     async function loadFirst() {
       try {
         const status = await getAuthStatus()
@@ -39,22 +40,23 @@ export default function RecordFormPage() {
         setLoginId(status.loginId)
 
         if (id !== undefined) {
-          const record = await getWatchRecord(id)
+          const template = await getTemplate(id)
           setForm({
-            targetName: record.targetName,
-            status: record.status,
-            // メモが未入力（null）のときは空文字にする（textarea の value に null を渡すと React が警告を出すため）
-            memo: record.memo ?? '',
-            recordedAt: toInputValue(record.recordedAt),
+            title: template.title,
+            // 説明が未入力（null）のときは空文字にする（textarea の value に null を渡すと React が警告を出すため）
+            description: template.description ?? '',
+            type: template.type,
+            motionType: template.motionType,
+            status: template.status,
           })
         }
       } catch (error) {
         if (error.status === 401) {
           navigate('/login')
         } else if (error.status === 404) {
-          setErrorMessage('記録が見つかりませんでした。')
+          setErrorMessage('テンプレートが見つかりませんでした。')
         } else {
-          setErrorMessage('記録を取得できませんでした。')
+          setErrorMessage('テンプレートを取得できませんでした。')
         }
       }
     }
@@ -71,17 +73,14 @@ export default function RecordFormPage() {
     event.preventDefault()
     setErrorMessage('')
 
-    // サーバーに送るデータ。記録日時だけ、サーバーが受け取れる形（秒付き）に変換する
-    const data = { ...form, recordedAt: toServerValue(form.recordedAt) }
-
     try {
       if (isEdit) {
-        await updateWatchRecord(id, data)
+        await updateTemplate(id, form)
       } else {
-        await createWatchRecord(data)
+        await createTemplate(form)
       }
       // 保存できたら一覧へ戻る
-      navigate('/records')
+      navigate('/templates')
     } catch (error) {
       if (error.status === 401) {
         navigate('/login')
@@ -97,11 +96,31 @@ export default function RecordFormPage() {
     <>
       <Header loginId={loginId} />
       <main className="container">
-        <h1>{isEdit ? '見守り記録の編集' : '見守り記録の登録'}</h1>
+        <h1>{isEdit ? 'テンプレートの編集' : 'テンプレートの登録'}</h1>
         <form onSubmit={handleSubmit}>
           <label>
-            対象者名（必須）
-            <input name="targetName" value={form.targetName} onChange={handleChange} maxLength={50} required />
+            タイトル（必須）
+            <input name="title" value={form.title} onChange={handleChange} maxLength={100} required />
+          </label>
+          <label>
+            説明
+            <textarea name="description" value={form.description} onChange={handleChange} maxLength={500} rows={4} />
+          </label>
+          <label>
+            種類
+            <select name="type" value={form.type} onChange={handleChange}>
+              {TYPE_OPTIONS.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            動きの種類
+            <select name="motionType" value={form.motionType} onChange={handleChange}>
+              {MOTION_OPTIONS.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
           </label>
           <label>
             状態
@@ -111,17 +130,9 @@ export default function RecordFormPage() {
               ))}
             </select>
           </label>
-          <label>
-            メモ
-            <textarea name="memo" value={form.memo} onChange={handleChange} maxLength={500} rows={4} />
-          </label>
-          <label>
-            記録日時
-            <input type="datetime-local" name="recordedAt" value={form.recordedAt} onChange={handleChange} required />
-          </label>
           {errorMessage && <p className="error">{errorMessage}</p>}
           <button type="submit">保存する</button>{' '}
-          <Link to="/records">一覧へ戻る</Link>
+          <Link to="/templates">一覧へ戻る</Link>
         </form>
       </main>
     </>

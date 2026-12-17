@@ -1,24 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getAuthStatus } from '../api/auth.js'
-import { deleteWatchRecord, getWatchRecords } from '../api/watchRecord.js'
+import { deleteTemplate, getTemplates } from '../api/heroTemplate.js'
 import Header from '../components/Header.jsx'
 import { formatDateTime } from '../utils/dateTime.js'
 
-export default function RecordListPage() {
+export default function TemplateListPage() {
   const navigate = useNavigate()
   const [loginId, setLoginId] = useState('')
-  const [keyword, setKeyword] = useState('') // 検索ボックスに入力された対象者名
-  const [records, setRecords] = useState([])
+  const [keyword, setKeyword] = useState('') // 検索ボックスに入力されたタイトルの一部
+  const [templates, setTemplates] = useState([])
   const [errorMessage, setErrorMessage] = useState('')
 
-  // 画面を開いたときにログイン状態を確認し、ログイン済みなら記録の一覧を取得する。
+  // 画面を開いたときにログイン状態を確認し、ログイン済みならテンプレートの一覧を取得する。
   // 未ログインならログイン画面へ移動する
-  //
-  // 最後の [navigate] は「この値が変わったら、もう一度実行する」という指定。
-  // navigate はふつう変わらないので、実際には画面を開いたときに1回だけ実行される。
   useEffect(() => {
-    // useEffect に渡す関数は async にできないので、中で async 関数を作って呼ぶ
     async function loadFirst() {
       try {
         const status = await getAuthStatus()
@@ -27,13 +23,13 @@ export default function RecordListPage() {
           return
         }
         setLoginId(status.loginId)
-        const list = await getWatchRecords('')
-        setRecords(list)
+        const list = await getTemplates('')
+        setTemplates(list)
       } catch (error) {
         if (error.status === 401) {
           navigate('/login')
         } else {
-          setErrorMessage('記録の一覧を取得できませんでした。')
+          setErrorMessage('テンプレートの一覧を取得できませんでした。')
         }
       }
     }
@@ -41,34 +37,34 @@ export default function RecordListPage() {
   }, [navigate])
 
   // 今の検索キーワードで一覧を取得し直す（検索ボタン・削除のあとに使う）
-  async function loadRecords() {
+  async function loadTemplates() {
     setErrorMessage('')
     try {
-      const list = await getWatchRecords(keyword)
-      setRecords(list)
+      const list = await getTemplates(keyword)
+      setTemplates(list)
     } catch (error) {
       if (error.status === 401) {
         navigate('/login')
       } else {
-        setErrorMessage('記録の一覧を取得できませんでした。')
+        setErrorMessage('テンプレートの一覧を取得できませんでした。')
       }
     }
   }
 
   function handleSearch(event) {
     event.preventDefault()
-    loadRecords()
+    loadTemplates()
   }
 
-  async function handleDelete(record) {
+  async function handleDelete(template) {
     // confirm は「OK」なら true、「キャンセル」なら false を返す
-    const ok = confirm(`${record.targetName} さんの記録（${formatDateTime(record.recordedAt)}）を削除しますか？`)
+    const ok = confirm(`テンプレート「${template.title}」を削除しますか？`)
     if (!ok) {
       return
     }
     try {
-      await deleteWatchRecord(record.id)
-      await loadRecords()
+      await deleteTemplate(template.id)
+      await loadTemplates()
     } catch (error) {
       if (error.status === 401) {
         navigate('/login')
@@ -82,46 +78,53 @@ export default function RecordListPage() {
     <>
       <Header loginId={loginId} />
       <main className="container container-wide">
-        <h1>見守り記録の一覧</h1>
+        <h1>テンプレートの一覧</h1>
         <p>
-          <Link to="/records/new">新しい記録を登録</Link>
+          <Link to="/templates/new">新しいテンプレートを登録</Link>
+          {' / '}
+          <Link to="/sample">完成サンプルホームページを見る</Link>
         </p>
 
         <form onSubmit={handleSearch} className="search-form">
           <input
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
-            placeholder="対象者名で検索"
+            placeholder="タイトルで検索"
           />
           <button type="submit">検索</button>
         </form>
 
         {errorMessage && <p className="error">{errorMessage}</p>}
 
-        {records.length === 0 ? (
-          <p>記録がありません。</p>
+        {templates.length === 0 ? (
+          <p>テンプレートがありません。</p>
         ) : (
-          <table className="record-table">
+          <table className="template-table">
             <thead>
               <tr>
-                <th>記録日時</th>
-                <th>対象者名</th>
+                <th>タイトル</th>
+                <th>説明</th>
+                <th>種類</th>
+                <th>動きの種類</th>
                 <th>状態</th>
-                <th>メモ</th>
+                <th>登録日時</th>
                 <th>操作</th>
               </tr>
             </thead>
             <tbody>
               {/* 一覧を表示するときは map で1件ずつ <tr> に変換する。key には重ならない id を使う */}
-              {records.map((record) => (
-                <tr key={record.id}>
-                  <td>{formatDateTime(record.recordedAt)}</td>
-                  <td>{record.targetName}</td>
-                  <td>{record.status}</td>
-                  <td>{record.memo}</td>
+              {templates.map((template) => (
+                <tr key={template.id}>
+                  <td>{template.title}</td>
+                  <td>{template.description}</td>
+                  <td>{template.type}</td>
+                  <td>{template.motionType}</td>
+                  <td>{template.status}</td>
+                  <td>{formatDateTime(template.createdAt)}</td>
                   <td>
-                    <Link to={`/records/${record.id}/edit`}>編集</Link>{' '}
-                    <button type="button" onClick={() => handleDelete(record)}>削除</button>
+                    <Link to={`/templates/${template.id}/preview`}>プレビュー</Link>{' '}
+                    <Link to={`/templates/${template.id}/edit`}>編集</Link>{' '}
+                    <button type="button" onClick={() => handleDelete(template)}>削除</button>
                   </td>
                 </tr>
               ))}

@@ -10,7 +10,7 @@ body {
   align-items: center;
   gap: 16px;
   padding: 12px 24px;
-  background: #e8f3ec;
+  background: #e6eef7;
 }
 
 .header-title {
@@ -52,7 +52,7 @@ form textarea {
   color: #060;
 }
 
-/* ここから下は見守り記録アプリで追加 */
+/* ここから下はヒーローテンプレート部屋で追加 */
 
 /* ログイン画面のアプリ名 */
 .app-name {
@@ -76,25 +76,25 @@ form textarea {
   margin-top: 0;
 }
 
-/* 記録一覧の表 */
-.record-table {
+/* テンプレート一覧の表 */
+.template-table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.record-table th,
-.record-table td {
+.template-table th,
+.template-table td {
   border: 1px solid #ccc;
   padding: 6px 8px;
   text-align: left;
   vertical-align: top;
 }
 
-.record-table th {
-  background: #e8f3ec;
+.template-table th {
+  background: #e6eef7;
 }
 
 /* 操作列（編集・削除）は折り返さない */
-.record-table td:last-child {
+.template-table td:last-child {
   white-space: nowrap;
 }
