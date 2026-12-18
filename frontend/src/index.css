@@ -100,34 +100,66 @@ form textarea {
 }
 
 /* ここから下はプレビューと完成サンプルホームページで追加 */
+/* 色の決まり。暗い地色、淡い文字、細い罫線、緑がかった差し色 */
+:root {
+  --ground: #05070c;
+  --ground-2: #090c13;
+  --panel: #0d1119;
+  --line: rgba(233, 238, 246, 0.12);
+  --text-light: #e9eef6;
+  --muted-light: rgba(233, 238, 246, 0.62);
+  --accent: #2fd6c0;
+}
+
+/* 小さな英字ラベル。左に短い線を付ける */
+.hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.hero-eyebrow::before {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: var(--accent);
+}
 
 /* ヒーローセクション。背景の上に文字を重ねる */
 .hero {
   position: relative;
   overflow: hidden;
-  min-height: 320px;
-  border-radius: 16px;
+  min-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
   margin-bottom: 24px;
-  color: #fff;
+  background: var(--ground);
+  color: var(--text-light);
 }
 
-/* 昼の空（夕方寄りのグラデーション） */
+/* 昼の空。昼から夕方へ寄るグラデーション */
 .hero-day-night {
-  background: linear-gradient(180deg, #7ec8e3 0%, #f7c873 55%, #e88ca0 100%);
+  background: linear-gradient(180deg, #7ec8e3 0%, #f7c873 52%, #e88ca0 78%, #2b3a67 100%);
 }
 
 /* 夜の層。opacity を変えて、昼から夜へ変える */
 .hero-night {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #050914 0%, #10233f 60%, #2a4a6b 100%);
+  background: linear-gradient(180deg, #050914 0%, #0a1626 55%, #10233f 100%);
 }
 
 .hero-sun,
 .hero-moon {
   position: absolute;
-  right: 48px;
-  top: 36px;
+  right: 64px;
+  top: 44px;
   width: 72px;
   height: 72px;
   border-radius: 50%;
@@ -135,10 +167,12 @@ form textarea {
 
 .hero-sun {
   background: radial-gradient(circle, #fff3b0, #ffb703);
+  box-shadow: 0 0 60px rgba(255, 183, 3, 0.55);
 }
 
 .hero-moon {
   background: radial-gradient(circle at 35% 30%, #f4f1e8, #b9b3a4 60%, #888);
+  box-shadow: 0 0 44px rgba(233, 238, 246, 0.35);
 }
 
 /* 動画ヒーロー。動画を背景いっぱいに敷く */
@@ -150,63 +184,226 @@ form textarea {
   object-fit: cover;
 }
 
-/* 文字はHTMLのまま、背景の上に重ねる */
+/* 下側を暗くする霧の層 */
+.hero-mist {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 60% at 50% 110%, rgba(5, 7, 12, 0.92) 30%, rgba(5, 7, 12, 0) 70%),
+    linear-gradient(180deg, rgba(5, 7, 12, 0.35), rgba(5, 7, 12, 0) 30%, rgba(5, 7, 12, 0) 55%, rgba(5, 7, 12, 0.88));
+}
+
+/* 文字はHTMLのまま、背景の上に重ねる。下側に寄せる */
 .hero-text {
   position: relative;
-  padding: 40px;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 420px;
+  box-sizing: border-box;
+  padding: 40px clamp(20px, 4vw, 44px) 64px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
 }
 
 .hero-text h2 {
-  font-size: 36px;
-  margin: 12px 0 8px;
+  max-width: 12em;
+  margin: 16px 0 0;
+  font-size: clamp(34px, 5.5vw, 64px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 
-.hero-badge {
-  display: inline-block;
-  margin: 0;
-  padding: 4px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 999px;
+.hero-description {
+  max-width: 34em;
+  margin: 18px 0 0;
+  color: var(--muted-light);
+  font-size: 15px;
+}
+
+/* 右下の小さな読み取り表示 */
+.hero-readout {
+  position: absolute;
+  right: clamp(20px, 4vw, 44px);
+  bottom: 64px;
+  text-align: right;
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-light);
+}
+
+.hero-readout b {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-light);
   font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .hero-readout { display: none; }
 }
 
 .hero-slider {
   position: relative;
   display: block;
-  padding: 0 40px 28px;
+  padding: 0 clamp(20px, 4vw, 44px) 24px;
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--muted-light);
 }
 
 .hero-slider input {
   width: 100%;
+  accent-color: var(--accent);
 }
 
 /* 3Dで傾くカードを横に並べる */
 .card-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
   margin-bottom: 24px;
 }
 
+/* 暗いパネルに細い罫線、角は大きめに丸くする */
 .card-3d {
-  background: #fff;
-  border: 1px solid #d7e0ea;
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 8px 24px rgba(16, 35, 63, 0.12);
-  transition: transform 0.15s ease-out;
+  position: relative;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 28px 30px 34px;
+  color: var(--text-light);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px rgba(0, 0, 0, 0.28);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
 }
 
-/* 完成サンプルホームページ */
+.card-dot {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.85;
+}
+
+.card-no {
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted-light);
+}
+
+.card-3d h3 {
+  margin: 14px 0 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.card-3d p {
+  margin: 10px 0 0;
+  color: var(--muted-light);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+/* 完成サンプルホームページ。全体を暗い地色にする */
+.sample-home {
+  min-height: 100vh;
+  background: var(--ground);
+  color: var(--text-light);
+  font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  letter-spacing: -0.01em;
+}
+
 .sample-home .hero {
+  border: 0;
   border-radius: 0;
+  margin-bottom: 0;
+  min-height: 92vh;
+}
+
+.sample-home .hero-text {
+  min-height: 92vh;
+  padding-bottom: clamp(56px, 9vh, 96px);
 }
 
 .sample-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
-  background: #e6eef7;
+  padding: 18px clamp(20px, 4vw, 44px);
+  background: linear-gradient(180deg, rgba(5, 7, 12, 0.55), rgba(5, 7, 12, 0));
+}
+
+.sample-brand {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.sample-brand span {
+  color: var(--accent);
+}
+
+.sample-header nav {
+  display: flex;
+  gap: 28px;
+  font-size: 13px;
+}
+
+.sample-header nav a {
+  color: var(--muted-light);
+  text-decoration: none;
+}
+
+.sample-header nav a:hover {
+  color: var(--text-light);
+}
+
+.sample-section {
+  width: min(1200px, 100% - 48px);
+  margin: 0 auto;
+  padding: clamp(72px, 10vw, 130px) 0;
+}
+
+.sample-section h2 {
+  margin: 18px 0 0;
+  font-size: clamp(30px, 5vw, 56px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.sample-lead {
+  max-width: 38em;
+  margin: 16px 0 40px;
+  color: var(--muted-light);
+}
+
+.sample-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 34px;
+  justify-content: space-between;
+  padding: 30px clamp(20px, 4vw, 44px) 48px;
+  border-top: 1px solid var(--line);
+  color: var(--muted-light);
+  font-size: 12.5px;
+}
+
+.sample-footer-note {
+  font-family: monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
