@@ -55,7 +55,7 @@ export default function TemplatePreviewPage() {
               motionType={template.motionType}
             />
             <div className="card-row">
-              <Card3D title="昼から夜のヒーロー" description="スライダーで昼から夜へ変わります。" />
+              <Card3D title="昼から夜のヒーロー" description="スクロールで昼から夜へ変わります。" />
               <Card3D title="動画ヒーロー" description="地球と月の動画を背景にします。" />
               <Card3D title="3Dカード" description="マウスを乗せると傾きます。" />
             </div>
