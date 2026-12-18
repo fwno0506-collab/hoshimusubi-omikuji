@@ -414,7 +414,8 @@ form textarea {
   font-family: "Inter", "Noto Sans JP", sans-serif;
   letter-spacing: -0.01em;
   line-height: 1.6;
-  overflow-x: hidden;
+  /* clip なら横のはみ出しを止めつつ、sticky の貼り付きを壊さない */
+  overflow-x: clip;
 }
 
 .sample-home ::selection {
