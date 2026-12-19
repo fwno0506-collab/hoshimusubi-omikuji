@@ -22,3 +22,13 @@ spring:
     # 画面（レスポンス）を返し終わるまで DB 接続を開いたままにする機能を止めます。
     # 推奨される設定で、false にしないと起動時に警告が出ます。
     open-in-view: false
+
+# 「声で読む」音声（AivisSpeech Engine・まいの声）の設定。
+# エンジンが起動していないときは音声なしで保存され、画面はブラウザ読み上げになります。
+app:
+  voice:
+    engine-url: ${AIVIS_ENGINE_URL:http://127.0.0.1:10101}
+    speaker-id: ${AIVIS_SPEAKER_ID:1431611904}
+    speed-scale: 1.05
+    pitch-scale: 0.03
+    ffmpeg-path: ${FFMPEG_PATH:ffmpeg}

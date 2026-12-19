@@ -2,6 +2,8 @@ package com.example.mypage.controller;
 
 import java.util.List;
 
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,6 +45,15 @@ public class FortuneController {
     @GetMapping("/{id}")
     public FortuneResultResponse show(@AuthenticationPrincipal UserDetails user, @PathVariable Long id) {
         return fortuneService.getResult(user.getUsername(), id);
+    }
+
+    // GET /api/fortunes/{id}/voice … 保存済みの読み上げ音声（本人の結果だけ）
+    @GetMapping("/{id}/voice")
+    public ResponseEntity<byte[]> voice(@AuthenticationPrincipal UserDetails user, @PathVariable Long id) {
+        byte[] mp3 = fortuneService.getVoiceMp3(user.getUsername(), id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("audio/mpeg"))
+                .body(mp3);
     }
 
     // POST /api/fortunes/draw … 占いを引いて保存する（種類は おみくじ／タロット）

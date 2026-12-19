@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.CompletableFuture;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -88,11 +89,14 @@ public class FortuneService {
 
     private final FortuneResultRepository fortuneResultRepository;
     private final MemberRepository memberRepository;
+    private final VoiceService voiceService;
     private final Random random = new Random();
 
-    public FortuneService(FortuneResultRepository fortuneResultRepository, MemberRepository memberRepository) {
+    public FortuneService(FortuneResultRepository fortuneResultRepository, MemberRepository memberRepository,
+            VoiceService voiceService) {
         this.fortuneResultRepository = fortuneResultRepository;
         this.memberRepository = memberRepository;
+        this.voiceService = voiceService;
     }
 
     /** 占いを1回引いて、結果をデータベースに保存して返す（これが「登録」） */
@@ -122,7 +126,46 @@ public class FortuneService {
             // 一言も運勢とは別にランダムに選ぶ
             result.setMessage(MESSAGES[random.nextInt(MESSAGES.length)]);
         }
-        return FortuneResultResponse.from(fortuneResultRepository.save(result));
+        FortuneResult saved = fortuneResultRepository.save(result);
+        // 音声（まいの声）は作るのに時間がかかるので、裏で作って後から付ける。
+        // エンジンが起動していないときは音声なしのままで、画面はブラウザ読み上げになる。
+        createVoiceInBackground(saved);
+        return FortuneResultResponse.from(saved);
+    }
+
+    /** 結果の読み上げ音声（mp3）を裏で作り、できたらデータベースに保存する */
+    private void createVoiceInBackground(FortuneResult result) {
+        String text = speechText(result);
+        Long id = result.getId();
+        CompletableFuture.runAsync(() -> {
+            byte[] mp3 = voiceService.createVoiceMp3(text);
+            if (mp3 != null) {
+                fortuneResultRepository.findById(id).ifPresent(saved -> {
+                    saved.setVoiceMp3(mp3);
+                    fortuneResultRepository.save(saved);
+                });
+            }
+        });
+    }
+
+    /** 読み上げ文（画面のブラウザ読み上げと同じ文） */
+    private String speechText(FortuneResult result) {
+        String head = "タロット".equals(result.getFortuneType())
+                ? "タロットは、" + result.getFortune() + "の" + result.getCardPosition() + "です。"
+                : "今日の運勢は、" + result.getFortune() + "です。";
+        return head + result.getMessage()
+                + "ラッキーアイテムは" + result.getLuckyItem()
+                + "、ラッキーカラーは" + result.getLuckyColor() + "です。";
+    }
+
+    /** 保存済み音声（mp3）。本人の結果で、音声があるときだけ返す（他人のものは404） */
+    public byte[] getVoiceMp3(String loginId, Long id) {
+        Member member = findMemberOrThrow(loginId);
+        FortuneResult result = findResultOrThrow(id, member);
+        if (result.getVoiceMp3() == null || result.getVoiceMp3().length == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "音声がありません");
+        }
+        return result.getVoiceMp3();
     }
 
     /** 履歴の一覧。キーワードがあれば運勢で絞り込む */

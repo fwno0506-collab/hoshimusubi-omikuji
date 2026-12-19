@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getAuthStatus } from '../api/auth.js'
-import { drawFortune } from '../api/fortune.js'
+import { drawFortune, getFortune } from '../api/fortune.js'
 import Header from '../components/Header.jsx'
 import Stars from '../components/Stars.jsx'
 import TarotCard from '../components/TarotCard.jsx'
@@ -29,6 +29,7 @@ export default function DrawPage() {
   const [errorMessage, setErrorMessage] = useState('')
   const [soundOn, setSoundOn] = useState(loadSoundOn)
   const shuTimer = useRef(null)
+  const resultIdRef = useRef(null)
 
   // 画面を離れるときは、予約した「シュッ」の音を取り消す
   useEffect(() => () => clearTimeout(shuTimer.current), [])
@@ -59,12 +60,32 @@ export default function DrawPage() {
     checkLoginStatus()
   }, [navigate])
 
+  // 音声（mp3）は裏で作られるので、できあがるまで少し待って結果に付ける。
+  // 「声で読む」は引いた直後のこの画面だけ（履歴では読まない）。
+  const waitForVoice = useCallback(async (id) => {
+    for (let i = 0; i < 30; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      if (resultIdRef.current !== id) return
+      try {
+        const updated = await getFortune(id)
+        if (updated.hasVoice) {
+          if (resultIdRef.current === id) setResult(updated)
+          return
+        }
+      } catch {
+        return
+      }
+    }
+  }, [])
+
   // 星結びの筒から呼ばれる抽選。結果はサーバーで決まって履歴に1件保存される。
   // 文字（運勢・一言・ラッキーアイテム・ラッキーカラー）は本体の結果をそのまま渡す。
   const handleOmikujiDraw = useCallback(async () => {
     try {
       const drawn = await drawFortune('おみくじ')
+      resultIdRef.current = drawn.id
       setResult(drawn)
+      waitForVoice(drawn.id)
       return {
         rank: drawn.fortune,
         message: drawn.message,
@@ -78,7 +99,7 @@ export default function DrawPage() {
       }
       throw error
     }
-  }, [navigate])
+  }, [navigate, waitForVoice])
 
   // 引き始めの音。筒のカラカラを鳴らし、札が飛び出す頃（約790ms）にシュッを予約する。
   // 動きがオフのときは札が飛ばないので、シュッは鳴らさない。
@@ -112,6 +133,8 @@ export default function DrawPage() {
     setResult(null)
     try {
       const drawn = await drawFortune('タロット')
+      resultIdRef.current = drawn.id
+      waitForVoice(drawn.id)
       setTimeout(() => {
         setResult(drawn)
         setDrawing(false)

@@ -11,7 +11,7 @@ export default function GuidePage() {
         <ol className="guide-list">
           <li><strong>ログインする</strong> … 自分の占い履歴を守るための鍵です。</li>
           <li><strong>種類を選んで引く</strong> … おみくじ（大吉など）とタロット（大アルカナ22枚、正位置・逆位置あり）から選べます。運勢・一言・ラッキーアイテム・ラッキーカラーが出ます。</li>
-          <li><strong>声で聞く</strong> … 「声で読む」ボタンで、結果を読み上げます。</li>
+          <li><strong>声で聞く</strong> … 引いた直後の「声で読む」ボタンで、結果を読み上げます（履歴では読みません）。</li>
           <li><strong>履歴で見返す</strong> … 引いた結果は全部残ります。運勢で検索したり、メモを書いたり、消したりできます。</li>
         </ol>
         <div className="button-row">

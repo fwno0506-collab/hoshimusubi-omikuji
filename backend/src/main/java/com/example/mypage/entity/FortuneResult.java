@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
@@ -55,6 +56,11 @@ public class FortuneResult {
     /** ラッキーカラー */
     @Column(name = "lucky_color", nullable = false, length = 50)
     private String luckyColor;
+
+    /** 「声で読む」音声（mp3のバイト列。音声が無いときは空） */
+    @Lob
+    @Column(name = "voice_mp3", columnDefinition = "LONGBLOB")
+    private byte[] voiceMp3;
 
     /** 自分のメモ（あとから書ける） */
     @Column(length = 200)
