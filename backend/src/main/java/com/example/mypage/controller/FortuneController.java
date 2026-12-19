@@ -1,0 +1,65 @@
+package com.example.mypage.controller;
+
+import java.util.List;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.mypage.dto.FortuneMemoForm;
+import com.example.mypage.dto.FortuneResultResponse;
+import com.example.mypage.service.FortuneService;
+
+import jakarta.validation.Valid;
+
+/**
+ * 占いの API。どの会員の結果かはログイン情報から決める。
+ */
+@RestController
+@RequestMapping("/api/fortunes")
+public class FortuneController {
+
+    private final FortuneService fortuneService;
+
+    public FortuneController(FortuneService fortuneService) {
+        this.fortuneService = fortuneService;
+    }
+
+    // GET /api/fortunes または GET /api/fortunes?keyword=吉
+    @GetMapping
+    public List<FortuneResultResponse> list(@AuthenticationPrincipal UserDetails user,
+            @RequestParam(required = false) String keyword) {
+        return fortuneService.getHistory(user.getUsername(), keyword);
+    }
+
+    // GET /api/fortunes/{id}
+    @GetMapping("/{id}")
+    public FortuneResultResponse show(@AuthenticationPrincipal UserDetails user, @PathVariable Long id) {
+        return fortuneService.getResult(user.getUsername(), id);
+    }
+
+    // POST /api/fortunes/draw … 占いを引いて保存する
+    @PostMapping("/draw")
+    public FortuneResultResponse draw(@AuthenticationPrincipal UserDetails user) {
+        return fortuneService.draw(user.getUsername());
+    }
+
+    // POST /api/fortunes/{id}/update … メモを更新する
+    @PostMapping("/{id}/update")
+    public FortuneResultResponse update(@AuthenticationPrincipal UserDetails user, @PathVariable Long id,
+            @Valid @RequestBody FortuneMemoForm form) {
+        return fortuneService.updateMemo(user.getUsername(), id, form);
+    }
+
+    // POST /api/fortunes/{id}/delete
+    @PostMapping("/{id}/delete")
+    public void delete(@AuthenticationPrincipal UserDetails user, @PathVariable Long id) {
+        fortuneService.deleteResult(user.getUsername(), id);
+    }
+}
