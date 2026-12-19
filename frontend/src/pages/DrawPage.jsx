@@ -9,6 +9,7 @@ import Lucky from '../components/Lucky.jsx'
 import Icon from '../components/Icons.jsx'
 import { COLOR_HEX } from '../utils/colors.js'
 import OmikujiView from '../components/hoshimusubi/OmikujiView.jsx'
+import ParallaxStage from '../components/ParallaxStage.jsx'
 import { speakFortune, prepareVoicePlayback, stopVoicePlayback } from '../utils/speech.js'
 import {
   loadSoundOn,
@@ -201,7 +202,7 @@ export default function DrawPage() {
   }
 
   return (
-    <div className="night-page">
+    <div className="night-page parallax-page">
       <Stars />
       <Header loginId={loginId} />
       <main className="night-inner">
@@ -231,7 +232,7 @@ export default function DrawPage() {
         </div>
 
         {fortuneType === 'おみくじ' ? (
-          <>
+          <ParallaxStage>
             <div className="hoshimusubi-wrap">
               <OmikujiView
                 drawFortune={handleOmikujiDraw}
@@ -247,7 +248,7 @@ export default function DrawPage() {
                 </button>
               </div>
             )}
-          </>
+          </ParallaxStage>
         ) : (
           <>
             <div className={`fortune-card ${drawing ? 'flipping' : ''} ${result ? 'opened' : ''}`}>

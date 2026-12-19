@@ -55,6 +55,7 @@ class StarOmikuji extends HTMLElement {
   }
   connectedCallback(){
     const find=this.find, root=find('main'), drum=find('.drum'), button=find('.cta')
+    const host=this
     const stop=new AbortController()
     const options={signal:stop.signal}
     const dialog=find('dialog')
@@ -147,7 +148,7 @@ class StarOmikuji extends HTMLElement {
       }
       button.textContent='もう一度引く'
       // 音の合図（結果カードが出たところ）
-      this.onShow?.(data)
+      host.onShow?.(data)
     }
     async function draw(){
       if(busy)return
