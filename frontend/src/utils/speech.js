@@ -1,6 +1,9 @@
 // 「声で読む」：DBに保存済みの音声（まいの声mp3）があればそれを再生し、
 // 無ければブラウザの読み上げ機能で読む。
 // 引いた瞬間に自動再生できるよう、タップのタイミングで再生の仕組みを解錠しておく。
+// 読み上げ中はBGMを少し下げる（ダッキング）。
+import { setBgmDucked } from './bgm.js'
+
 let voiceAudio = null
 // 解錠（無音再生）の後処理が、あとから始まった本物の音声を止めないための目印
 let unlockToken = 0
@@ -66,6 +69,7 @@ export function prepareVoicePlayback() {
 export function stopVoicePlayback() {
   unlockToken += 1
   currentVoiceId = null
+  setBgmDucked(false)
   if (speechKeepAlive) {
     clearInterval(speechKeepAlive)
     speechKeepAlive = null
@@ -94,6 +98,8 @@ export function speakFortune(result, { auto = false } = {}) {
     }
     unlockToken += 1
     currentVoiceId = result.id
+    setBgmDucked(true)
+    audio.onended = () => setBgmDucked(false)
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel()
     }
@@ -119,6 +125,7 @@ function speakWithBrowser(result, auto = false) {
     return
   }
   window.speechSynthesis.cancel()
+  setBgmDucked(true)
   const head = result.fortuneType === 'タロット'
     ? `タロットは、${result.fortune}の${result.cardPosition}です。`
     : `今日の運勢は、${result.fortune}です。`
@@ -138,6 +145,7 @@ function speakWithBrowser(result, auto = false) {
     }
   }, 5000)
   utterance.onend = utterance.onerror = () => {
+    setBgmDucked(false)
     if (speechKeepAlive) {
       clearInterval(speechKeepAlive)
       speechKeepAlive = null

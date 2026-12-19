@@ -18,6 +18,7 @@ import {
   playPaperSound,
   playDaikichiSound,
 } from '../utils/sound.js'
+import { startBgm, stopBgm } from '../utils/bgm.js'
 
 // 占いを引く画面（おみくじは星結びの見た目、タロットは従来のカード）
 export default function DrawPage() {
@@ -60,9 +61,11 @@ export default function DrawPage() {
     saveSoundOn(nextSoundOn)
     if (nextSoundOn) {
       playPaperSound()
+      startBgm()
     } else {
-      // 音をオフにしたら、再生中の声も止める
+      // 音をオフにしたら、再生中の声とBGMも止める
       stopVoicePlayback()
+      stopBgm()
     }
   }
 
@@ -157,6 +160,7 @@ export default function DrawPage() {
   const handleOmikujiDrawStart = useCallback((motionOn) => {
     // タップの瞬間に、効果音と声の自動再生を解錠しておく（iPhone対策）
     prepareSound()
+    startBgm()
     stopVoicePlayback()
     prepareVoicePlayback()
     playKarakaraSound()
@@ -183,6 +187,7 @@ export default function DrawPage() {
   async function handleTarotDraw() {
     // タップの瞬間に音を起こしておく（紙の音と、声の自動再生のため）
     prepareSound()
+    startBgm()
     stopVoicePlayback()
     prepareVoicePlayback()
     setErrorMessage('')
@@ -208,9 +213,10 @@ export default function DrawPage() {
   }
 
   // トップ（占いを引く画面）は余白なしの全画面。履歴は別ページ（/history）。
-  // 画面に触れたときは効果音の仕組みだけ起こす。再生中の声は止めない。
+  // 画面に触れたときは効果音の仕組みだけ起こし、BGMも鳴らし始める。
+  // 再生中の声は止めない。BGMは画面を移っても切れない（止まるのは音オフのときだけ）。
   return (
-    <div className="fortune-fullscreen" onPointerDown={() => prepareSound()}>
+    <div className="fortune-fullscreen" onPointerDown={() => { prepareSound(); startBgm() }}>
       {fortuneType === 'おみくじ' ? (
         <div className="hoshimusubi-wrap">
           <OmikujiView
