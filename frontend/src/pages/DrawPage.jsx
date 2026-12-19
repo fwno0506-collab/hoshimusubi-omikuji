@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { getAuthStatus } from '../api/auth.js'
 import { drawFortune, getFortune } from '../api/fortune.js'
-import Header from '../components/Header.jsx'
 import Stars from '../components/Stars.jsx'
 import TarotCard from '../components/TarotCard.jsx'
 import Lucky from '../components/Lucky.jsx'
@@ -23,7 +22,6 @@ import {
 // 占いを引く画面（おみくじは星結びの見た目、タロットは従来のカード）
 export default function DrawPage() {
   const navigate = useNavigate()
-  const [loginId, setLoginId] = useState('')
   const [fortuneType, setFortuneType] = useState('おみくじ')
   const [result, setResult] = useState(null)
   const [drawing, setDrawing] = useState(false)
@@ -63,8 +61,6 @@ export default function DrawPage() {
         const status = await getAuthStatus()
         if (!status.loggedIn) {
           navigate('/login')
-        } else {
-          setLoginId(status.loginId)
         }
       } catch {
         setErrorMessage('サーバーに接続できません。backend が起動しているか確認してください。')
@@ -200,56 +196,22 @@ export default function DrawPage() {
     }
   }
 
+  // トップ（占いを引く画面）は余白なしの全画面。履歴は別ページ（/history）。
   return (
-    <div className="night-page">
-      <Stars />
-      <Header loginId={loginId} />
-      <main className="night-inner">
-        <h1>今日の運勢</h1>
-        <p className="lead-small">心を静かにして、筒を押してね。</p>
-        <div className="type-selector" role="tablist" aria-label="占いの種類">
-          {['おみくじ', 'タロット'].map((type) => (
-            <button
-              key={type}
-              type="button"
-              className={fortuneType === type ? 'type-button selected' : 'type-button'}
-              onClick={() => { setFortuneType(type); setResult(null) }}
-            >
-              <Icon name={type === 'おみくじ' ? 'omikuji' : 'card'} /> {type}
-            </button>
-          ))}
+    <div className="fortune-fullscreen">
+      {fortuneType === 'おみくじ' ? (
+        <div className="hoshimusubi-wrap">
+          <OmikujiView
+            drawFortune={handleOmikujiDraw}
+            onDrawStart={handleOmikujiDrawStart}
+            onShow={handleOmikujiShow}
+            onDrawError={handleOmikujiDrawError}
+          />
         </div>
-        <div className="button-row sound-row">
-          <button
-            type="button"
-            className="sub-button sound-button"
-            aria-pressed={soundOn}
-            onClick={handleSoundToggle}
-          >
-            <Icon name={soundOn ? 'speaker' : 'mute'} /> {soundOn ? '音オン' : '音オフ'}
-          </button>
-        </div>
-
-        {fortuneType === 'おみくじ' ? (
-          <>
-            <div className="hoshimusubi-wrap">
-              <OmikujiView
-                drawFortune={handleOmikujiDraw}
-                onDrawStart={handleOmikujiDrawStart}
-                onShow={handleOmikujiShow}
-                onDrawError={handleOmikujiDrawError}
-              />
-            </div>
-            {result?.fortuneType === 'おみくじ' && (
-              <div className="button-row">
-                <button type="button" className="sub-button" onClick={() => speakFortune(result)}>
-                  <Icon name="speaker" /> 声で読む
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          <>
+      ) : (
+        <div className="tarot-fullscreen">
+          <Stars />
+          <main className="tarot-inner">
             <div className={`fortune-card ${drawing ? 'flipping' : ''} ${result ? 'opened' : ''}`}>
               {result ? (
                 <>
@@ -270,16 +232,44 @@ export default function DrawPage() {
               <button type="button" className="main-button" onClick={handleTarotDraw} disabled={drawing}>
                 {result ? 'もう一度引く' : 'タロットを引く'}
               </button>
-              {result && (
-                <button type="button" className="sub-button" onClick={() => speakFortune(result)}>
-                  <Icon name="speaker" /> 声で読む
-                </button>
-              )}
             </div>
-          </>
-        )}
-        <p className="lead-small">引いた結果は履歴に保存されます。</p>
-      </main>
+          </main>
+        </div>
+      )}
+
+      {/* 全画面の上に浮かぶ小さな操作だけ（履歴は別ページへ） */}
+      <div className="fortune-overlay">
+        <div className="type-selector overlay-selector" role="tablist" aria-label="占いの種類">
+          {['おみくじ', 'タロット'].map((type) => (
+            <button
+              key={type}
+              type="button"
+              className={fortuneType === type ? 'type-button selected' : 'type-button'}
+              onClick={() => { setFortuneType(type); setResult(null) }}
+            >
+              <Icon name={type === 'おみくじ' ? 'omikuji' : 'card'} /> {type}
+            </button>
+          ))}
+        </div>
+        <div className="overlay-actions">
+          {result && (
+            <button type="button" className="sub-button overlay-button" onClick={() => speakFortune(result)}>
+              <Icon name="speaker" /> 声で読む
+            </button>
+          )}
+          <button
+            type="button"
+            className="sub-button overlay-button"
+            aria-pressed={soundOn}
+            onClick={handleSoundToggle}
+          >
+            <Icon name={soundOn ? 'speaker' : 'mute'} /> {soundOn ? '音オン' : '音オフ'}
+          </button>
+          <Link to="/history" className="sub-button overlay-button">
+            <Icon name="history" /> 履歴
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }

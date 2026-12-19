@@ -1,7 +1,7 @@
 /* 星結び（Astra作成の見た目パーツ）を本体に組み込んだもの。背景はCodex版パララックス（scenery.js） */
 :host{display:block;color:#fff7e6;background:#070e25;font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif CJK JP","Noto Serif JP",serif;--gold:#ffdc8b}
 *{box-sizing:border-box}
-main{position:relative;isolation:isolate;height:100%;min-height:570px;border-radius:24px;overflow:hidden;container-type:size;user-select:none;-webkit-user-select:none}
+main{position:relative;isolation:isolate;height:100%;overflow:hidden;container-type:size;user-select:none;-webkit-user-select:none}
 button{cursor:pointer;border:0;padding:0;font:inherit;color:inherit;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid white;outline-offset:5px}
 button:disabled{cursor:default}
