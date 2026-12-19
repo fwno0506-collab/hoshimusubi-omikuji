@@ -9,10 +9,14 @@ const SYMBOLS = {
 export default function TarotCard({ name, position }) {
   const reversed = position === '逆位置'
   return (
-    <div className="tarot-card">
-      <span className={`tarot-symbol ${reversed ? 'reversed' : ''}`}>{SYMBOLS[name] ?? '✨'}</span>
-      <span className="tarot-name">{name}</span>
-      <span className="tarot-position">{position}</span>
+    <div className="tarot-scene">
+      <div className="tarot-card">
+        <span className="tarot-corner tl">✦</span><span className="tarot-corner tr">✦</span>
+        <span className="tarot-corner bl">✦</span><span className="tarot-corner br">✦</span>
+        <span className={`tarot-symbol ${reversed ? 'reversed' : ''}`}>{SYMBOLS[name] ?? '✨'}</span>
+        <span className="tarot-name">{name}</span>
+        <span className="tarot-position">{position}</span>
+      </div>
     </div>
   )
 }

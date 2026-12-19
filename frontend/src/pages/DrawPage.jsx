@@ -5,6 +5,7 @@ import { drawFortune } from '../api/fortune.js'
 import Header from '../components/Header.jsx'
 import Stars from '../components/Stars.jsx'
 import TarotCard from '../components/TarotCard.jsx'
+import Lucky from '../components/Lucky.jsx'
 import { speakFortune } from '../utils/speech.js'
 
 // 占いを引く画面
@@ -42,7 +43,7 @@ export default function DrawPage() {
       setTimeout(() => {
         setResult(drawn)
         setDrawing(false)
-      }, 700)
+      }, 1100)
     } catch (error) {
       setDrawing(false)
       if (error.status === 401) {
@@ -73,7 +74,23 @@ export default function DrawPage() {
           ))}
         </div>
 
-        <div className={`fortune-card ${drawing ? 'flipping' : ''} ${result ? 'opened' : ''}`}>
+        <div className={`fortune-card ${drawing ? 'flipping' : ''} ${result ? 'opened' : ''} ${result?.fortune === '大吉' ? 'daikichi' : ''}`}>
+          {result?.fortune === '大吉' && (
+            <div className="confetti" aria-hidden="true">
+              {Array.from({ length: 36 }, (_, i) => (
+                <span key={i} style={{ left: `${(i * 29) % 100}%`, animationDelay: `${(i % 12) * 0.14}s`, transform: `rotate(${(i * 47) % 360}deg)` }} />
+              ))}
+              <span className="light-ring" />
+            </div>
+          )}
+          {drawing && fortuneType === 'おみくじ' && (
+            <div className="omikuji-stage" aria-hidden="true">
+              <div className="omikuji-cylinder">🎋</div>
+              {Array.from({ length: 7 }, (_, i) => (
+                <span key={i} className="flying-slip" style={{ left: `${18 + i * 11}%`, animationDelay: `${i * 0.09}s` }}>札</span>
+              ))}
+            </div>
+          )}
           {result ? (
             <>
               <p className="fortune-date">{result.fortuneDate} ／ {result.fortuneType}</p>
@@ -83,10 +100,7 @@ export default function DrawPage() {
                 <p className="fortune-level">{result.fortune}</p>
               )}
               <p className="fortune-message">{result.message}</p>
-              <p className="fortune-lucky">
-                ラッキーアイテム：{result.luckyItem}<br />
-                ラッキーカラー：{result.luckyColor}
-              </p>
+              <Lucky item={result.luckyItem} color={result.luckyColor} />
             </>
           ) : (
             <>

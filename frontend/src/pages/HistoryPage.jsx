@@ -60,7 +60,7 @@ export default function HistoryPage() {
           <ul className="history-list">
             {results.map((result) => (
               <li key={result.id}>
-                <Link to={`/history/${result.id}`} className="history-item">
+                <Link to={`/history/${result.id}`} className={`history-item fortune-${result.fortuneType === 'タロット' ? 'tarot' : result.fortune}`}>
                   <span className="history-fortune">{result.fortune}</span>
                   <span className="history-type">{result.fortuneType}{result.cardPosition ? `・${result.cardPosition}` : ''}</span>
                   <span className="history-date">{result.fortuneDate}</span>
