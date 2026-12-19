@@ -72,6 +72,7 @@ export default function PigmentPreview({ title }) {
       })
     }
 
+    let started = false
     function resize() {
       const rect = canvas.getBoundingClientRect()
       const ratio = Math.min(window.devicePixelRatio || 1, 2)
@@ -79,17 +80,19 @@ export default function PigmentPreview({ title }) {
       const copy = document.createElement('canvas')
       copy.width = canvas.width
       copy.height = canvas.height
-      if (canvas.width > 0) copy.getContext('2d').drawImage(canvas, 0, 0)
+      if (started) copy.getContext('2d').drawImage(canvas, 0, 0)
 
       width = rect.width
       height = rect.height
       canvas.width = Math.round(width * ratio)
       canvas.height = Math.round(height * ratio)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-      if (copy.width > 0) {
+      if (started) {
         ctx.drawImage(copy, 0, 0, width, height)
       } else {
+        // 最初だけ、噴霧された模様を描いておく
         drawSeedPattern()
+        started = true
       }
     }
 
