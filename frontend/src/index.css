@@ -406,6 +406,23 @@ form textarea {
   line-height: 1.6;
 }
 
+/* 完成サンプルホームページは静的サイトそのものを画面いっぱいに表示する */
+.sample-frame {
+  display: block;
+  width: 100%;
+  height: 100dvh;
+  border: 0;
+}
+
+/* プレビュー画面の中の完成形表示 */
+.preview-frame {
+  display: block;
+  width: 100%;
+  height: 85dvh;
+  border: 1px solid var(--line-light, rgba(233, 238, 246, 0.12));
+  border-radius: 16px;
+}
+
 /* 完成サンプルホームページ。全体を暗い地色にする */
 .sample-home {
   min-height: 100vh;

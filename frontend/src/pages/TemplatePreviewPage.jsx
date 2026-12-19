@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { getAuthStatus } from '../api/auth.js'
 import { getTemplate } from '../api/heroTemplate.js'
-import Card3D from '../components/Card3D.jsx'
 import Header from '../components/Header.jsx'
-import HeroPreview from '../components/HeroPreview.jsx'
 
 // テンプレートの完成形をプレビューで見せる画面
 export default function TemplatePreviewPage() {
@@ -49,16 +47,14 @@ export default function TemplatePreviewPage() {
             <p>
               {template.title}（{template.type} / {template.motionType} / {template.status}）
             </p>
-            <HeroPreview
-              title={template.title}
-              description={template.description || '動画で魅せて、文字は文字のまま。'}
-              motionType={template.motionType}
+            {/* 完成形は完成サンプルと同じ静的サイトそのものを表示する。
+                枠の中をスクロールすると、昼から夜への変化や
+                カードの滑り込みがそのまま動く */}
+            <iframe
+              className="preview-frame"
+              src="/sample-site/index.html"
+              title="テンプレートの完成形プレビュー（Sample Studio）"
             />
-            <div className="card-row">
-              <Card3D title="昼から夜のヒーロー" description="スクロールで昼から夜へ変わります。" />
-              <Card3D title="動画ヒーロー" description="地球と月の動画を背景にします。" />
-              <Card3D title="3Dカード" description="マウスを乗せると傾きます。" />
-            </div>
             <p>
               <Link to={`/templates/${template.id}/edit`}>編集する</Link>
               {' / '}
