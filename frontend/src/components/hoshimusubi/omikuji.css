@@ -1,4 +1,4 @@
-/* 星結び（Astra作成の見た目パーツ）を本体に組み込んだもの */
+/* 星結び（Astra作成の見た目パーツ）を本体に組み込んだもの。背景はCodex版パララックス（scenery.js） */
 :host{display:block;color:#fff7e6;background:#070e25;font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif CJK JP","Noto Serif JP",serif;--gold:#ffdc8b}
 *{box-sizing:border-box}
 main{position:relative;isolation:isolate;height:100%;min-height:570px;border-radius:24px;overflow:hidden;container-type:size;user-select:none;-webkit-user-select:none}
@@ -6,7 +6,7 @@ button{cursor:pointer;border:0;padding:0;font:inherit;color:inherit;background:n
 button:focus-visible{outline:3px solid white;outline-offset:5px}
 button:disabled{cursor:default}
 canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.backdrop{position:absolute;inset:-1.6%;z-index:-1;will-change:transform}
+.backdrop{position:absolute;inset:0;z-index:-1}
 header{position:absolute;top:max(1.8%,env(safe-area-inset-top));left:4.4%;right:4.4%;display:flex;align-items:center;justify-content:space-between;z-index:4}
 .logo{display:flex;gap:.44em;align-items:center;letter-spacing:.1em;font-size:clamp(20px,3.2cqh,28px);font-weight:600}
 .logo svg{width:1.5em;height:1.5em;stroke:var(--gold);fill:none;stroke-width:1.6}
@@ -84,7 +84,15 @@ dialog button{display:block;width:100%;border:1px solid var(--gold);color:var(--
 .cta{white-space:nowrap;font-size:clamp(18px,min(6.2cqw,3.25cqh),28px);gap:.93em}
 @container (max-width: 390px){.logo{font-size:clamp(19px,6cqw,24px)}.panel{gap:min(3.7cqw,1.8cqh)}.message{font-size:clamp(14px,4.3cqw,17px)}}
 @container (max-width: 355px){.cta{gap:.65em}.panel{inset:4% 5% 0}.rank{font-size:min(16cqw,9.3cqh)}dl{font-size:14px}dt{padding-right:.6em}dd{padding-left:.6em}}
-.lake{animation:pan 18s ease-in-out infinite}
-@keyframes pan{0%,100%{transform:scale(1.027) translateX(-1.05%)}50%{transform:scale(1.04) translateX(1.15%)}}
 @container (max-width: 480px) and (min-height: 730px){.heading{top:14.3%}.panel{gap:2.25cqh}.rank{font-size:min(20vw,10cqh)}}
 @container (max-height: 650px){.panel{inset:5% 3% 0}}
+dialog .exit[hidden]{display:none}dialog .exit{margin-top:10px;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
+
+.logo,.help span{text-shadow:0 2px 6px #0d143e}
+dialog .moment{display:grid;gap:4px;margin:12px 0 15px}
+.moment select{min-height:44px;border:1px solid #e9c48799;color:#fff2d0;background:#162445;border-radius:10px;padding:0 12px;font:16px system-ui,sans-serif;width:100%}
+dialog{max-height:90svh;overflow:auto;overscroll-behavior:contain}
+dialog p{line-height:1.65;margin:.85em 0}
+@container (max-height: 690px){dialog{padding:18px 22px}dialog p{font-size:15px;margin:.55em 0}dialog button{margin-top:10px}}
+
+.orbit,.trail{mix-blend-mode:screen}

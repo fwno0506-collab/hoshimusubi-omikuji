@@ -1,10 +1,11 @@
-import {setup,landscape,lacquer,tassel,skyAnimation,orbit} from './art.js'
+import {createScenery} from './scenery.js'
+import {setup,lacquer,tassel,orbit} from './art.js'
 
 const template = document.createElement('template')
 template.innerHTML = `
 <link rel="stylesheet" href="${new URL('./omikuji.css',import.meta.url)}">
 <main>
-  <div class="backdrop" aria-hidden="true"><canvas class="lake"></canvas><canvas class="sky"></canvas></div>
+  <div class="backdrop" aria-hidden="true"><canvas class="scene"></canvas></div>
   <header>
     <div class="logo">
       <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -42,8 +43,17 @@ template.innerHTML = `
     <p>心に願いをひとつ思い浮かべて、朱色の筒か「おみくじを引く」を押してください。</p>
     <p>運勢は大吉、吉、中吉、小吉、末吉、凶の六種類。今日の一言と、幸運を運ぶ色やアイテムもお届けします。</p>
     <p class="note" hidden></p>
+    <label class="moment">背景の時間帯
+      <select aria-label="背景の時間帯">
+        <option value="auto">自動（夕方 → 夜 → 朝）</option>
+        <option value="0">夕方</option>
+        <option value="12">夜</option>
+        <option value="25">朝</option>
+      </select>
+    </label>
     <label><input type="checkbox" checked>背景と演出を動かす</label>
     <form method="dialog"><button>閉じる</button></form>
+    <button class="exit" hidden>ログイン画面に戻る</button>
   </dialog>
 </main>`
 
@@ -62,6 +72,9 @@ class StarOmikuji extends HTMLElement {
     const note=find('.note')
     note.textContent=this.getAttribute('preview-note')||''
     note.hidden=!note.textContent
+    const exitButton=find(".exit")
+    exitButton.hidden=!note.textContent
+    exitButton.onclick=()=>{dialog.close();this.dispatchEvent(new Event("exit-preview"))}
     find('.help').onclick=()=>dialog.showModal()
     const motion=find('input')
     motion.checked=!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -69,42 +82,50 @@ class StarOmikuji extends HTMLElement {
     lacquer(find('.wood'))
     tassel(find('.tassel'))
     const trail=setup(find('.trail'),360,360,2),ring=setup(find('.orbit'),360,360,2)
-    let w,h,mist,sky,frame,last=0,clock=0,burst=-10,busy=false
+    let frame, last=0, clock=0, phase=0, burst=-10, busy=false, paint
+    const timeOfDay=find('select')
     const offset={x:0,y:0}
+    const target={x:0,y:0}
     const resize=()=>{
-      w=root.clientWidth*1.032
-      h=root.clientHeight*1.032
+      const w=root.clientWidth,h=root.clientHeight
       if(w<1||h<1)return
-      mist=landscape(find('.lake'),w,h)
-      sky=setup(find('.sky'),w,h,Math.min(1.45,devicePixelRatio||1))
+      paint=createScenery(find('.scene'),w,h)
       render()
     }
     function render(){
-      if(!sky)return
-      skyAnimation(sky,w,h,clock,mist,offset,clock-burst)
+      if(!paint)return
+      paint(clock,phase,offset,clock-burst)
       if(!root.classList.contains('result')){
         orbit(trail,clock,false)
         orbit(ring,clock,true)
       }
     }
-    const backdrop=find('.backdrop')
     function tick(stamp){
       if(!motion.checked || stop.signal.aborted)return
       frame=requestAnimationFrame(tick)
       if(stamp-last<30)return
-      clock+=Math.min(.06,(stamp-last)/1000)
+      const dt=last?(stamp-last)/1000:0
       last=stamp
-      offset.x*=.94
-      offset.y*=.94
-      backdrop.style.transform='translate3d('+offset.x+'px,'+offset.y+'px,0)'
+      clock+=dt
+      if(timeOfDay.value==='auto')phase=(phase+dt)%36
+      const follow=1-Math.exp(-dt*5.5)
+      offset.x+=(target.x-offset.x)*follow
+      offset.y+=(target.y-offset.y)*follow
+      target.y*=Math.exp(-dt*1.6)
+      target.x*=Math.exp(-dt*.68)
       render()
     }
+    timeOfDay.onchange=()=>{
+      if(timeOfDay.value!=='auto')phase=Number(timeOfDay.value)
+      render()
+    }
+    document.addEventListener("visibilitychange",()=>{last=0},options)
     motion.onchange=()=>{
+      last=0
       root.classList.toggle('still',!motion.checked)
       cancelAnimationFrame(frame)
       burst=-10
-      offset.x=offset.y=0
-      backdrop.style.transform='none'
+      offset.x=offset.y=target.x=target.y=0
       render()
       if(motion.checked)frame=requestAnimationFrame(tick)
     }
@@ -112,15 +133,21 @@ class StarOmikuji extends HTMLElement {
     ro.observe(root)
     frame=requestAnimationFrame(tick)
     function move(e){
-      if(!motion.checked)return
+      if(!motion.checked||dialog.open)return
       const rect=root.getBoundingClientRect()
-      offset.x=(.5-(e.clientX-rect.left)/w)*Math.min(w*.028,18)
-      offset.y=(.5-(e.clientY-rect.top)/h)*18
+      target.x=1-2*(e.clientX-rect.left)/rect.width
+      target.y=1-2*(e.clientY-rect.top)/rect.height
     }
     root.addEventListener('pointerdown',move,options)
     root.addEventListener('pointermove',move,options)
-    root.addEventListener('wheel',e=>{if(motion.checked)offset.y=-Math.sign(e.deltaY)*h*.013},{passive:true,signal:stop.signal})
-    window.addEventListener('scroll',()=>{if(motion.checked)offset.y=-h*.011},{passive:true,signal:stop.signal})
+    root.addEventListener('wheel',e=>{
+      if(motion.checked&&!dialog.open)target.y=-Math.sign(e.deltaY)
+    },{passive:true,signal:stop.signal})
+    let lastScroll=window.scrollY
+    window.addEventListener('scroll',()=>{
+      if(motion.checked&&!dialog.open)target.y=Math.sign(lastScroll-window.scrollY)
+      lastScroll=window.scrollY
+    },{passive:true,signal:stop.signal})
     function reset(){
       root.classList.remove('result','great','draw')
       button.textContent='おみくじを引く'
@@ -154,8 +181,7 @@ class StarOmikuji extends HTMLElement {
       if(busy)return
       busy=true
       // 音の合図（引き始め）。タップの瞬間に呼ぶことで iPhone でも音が出る。
-      // 動きがオンかどうかも渡す（札が飛ぶ音のタイミング合わせ用）。
-      this.onDrawStart?.(motion.checked)
+      host.onDrawStart?.(motion.checked)
       reset()
       find('.error').textContent=''
       root.classList.add('draw')
@@ -170,7 +196,7 @@ class StarOmikuji extends HTMLElement {
         show(result)
       } catch {
         // 音の合図（失敗したので、予約した音を取り消す）
-        this.onDrawError?.()
+        host.onDrawError?.()
         reset()
         find('.error').textContent='結果を取得できませんでした。履歴をご確認ください。'
       } finally {

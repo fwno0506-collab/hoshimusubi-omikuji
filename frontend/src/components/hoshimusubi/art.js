@@ -163,6 +163,9 @@ export function landscape(canvas,w,h) {
   ridge(h*.753,h*.023,'#705483',1,lake)
   // 富士山の稜線と雪のひだ
   c.save()
+  c.beginPath()
+  c.rect(0,0,w,lake)
+  c.clip()
   c.translate(w*.854,h*.678)
   c.scale(unit,unit)
   const slopes=[[-191,78],[-97,49],[-61,34],[-30,19],[-7,1],[6,0],[23,12],[55,30],[106,47],[186,70],[186,130],[-191,130]]
@@ -431,3 +434,6 @@ export function orbit(c,t,front) {
   }
   c.restore()
 }
+
+// おみくじ用の風景でも共通の描画関数を使う。
+export {randomSource, grad, line, glow, shape, ellipse, sparkle, pine, cloud, grain, spark}

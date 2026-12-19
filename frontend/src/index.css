@@ -150,37 +150,3 @@ form input, form textarea { display: block; width: 100%; padding: 10px; margin-t
 .swipe-trash { color: #fff; }
 .swipe-delete-button { color: #ffb3b3; display: inline-flex; padding: 6px; }
 
-/* スクロールで 夜→朝焼け→昼→夕方→夜 と移るパララックス（おみくじ画面） */
-.parallax-scroll { --px-sky-top: rgb(5,8,26); --px-sky-mid: rgb(16,23,54); --px-sky-bottom: rgb(49,35,92); --px-stars: 1; --px-sun-x: 78%; --px-sun-y: 88%; --px-sun-opacity: 0; --px-sun-color: rgb(255,214,140); --px-tint: rgb(20,30,90); --px-tint-opacity: 0; --px-cloud-far: 0px; --px-cloud-near: 0px; --px-mtn-far: 0px; --px-mtn-near: 0px; position: relative; width: 100vw; margin-left: calc(50% - 50vw); height: 380vh; }
-.parallax-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: linear-gradient(180deg, var(--px-sky-top) 0%, var(--px-sky-mid) 52%, var(--px-sky-bottom) 100%); }
-.px-stars { position: absolute; inset: 0; opacity: var(--px-stars); pointer-events: none; }
-.px-stars span { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255,255,255,.8); }
-.px-sun { position: absolute; left: var(--px-sun-x); top: var(--px-sun-y); width: 84px; height: 84px; margin: -42px; border-radius: 50%; background: radial-gradient(circle, #fffbe8 0%, var(--px-sun-color) 55%, transparent 72%); opacity: var(--px-sun-opacity); pointer-events: none; }
-.px-clouds { position: absolute; left: -6%; width: 112%; height: 150px; pointer-events: none; }
-.px-clouds-far { top: 6%; transform: translateX(var(--px-cloud-far)); }
-.px-clouds-near { top: 16%; transform: translateX(var(--px-cloud-near)); }
-.px-mountains { position: absolute; left: 0; bottom: -2px; width: 100%; height: 24vh; pointer-events: none; }
-.px-mountains-far { transform: translateY(var(--px-mtn-far)); }
-.px-mountains-near { transform: translateY(var(--px-mtn-near)); }
-.px-phase { position: absolute; top: 14px; left: 0; right: 0; margin: 0; text-align: center; color: #fff; font-family: "Noto Serif JP", serif; font-size: 20px; letter-spacing: .3em; text-shadow: 0 1px 10px rgba(0,0,0,.45); z-index: 4; pointer-events: none; }
-.px-phase small { display: block; margin-top: 2px; font-family: "Noto Sans JP", sans-serif; font-size: 11px; letter-spacing: .12em; opacity: .85; }
-.px-content { position: relative; z-index: 3; max-width: 640px; margin: 0 auto; padding: 64px 20px 16px; }
-.parallax-stage .hoshimusubi-wrap { height: calc(100svh - 190px); min-height: 470px; margin: 0 auto; }
-.px-tint { position: absolute; inset: 64px 20px 16px; border-radius: 24px; background: var(--px-tint); opacity: var(--px-tint-opacity); mix-blend-mode: overlay; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) {
-  .parallax-scroll { height: auto; }
-  .parallax-stage { position: static; height: auto; }
-  .parallax-stage .hoshimusubi-wrap { height: min(780px, calc(100svh - 230px)); min-height: 570px; }
-}
-/* stickyを効かせるため、この画面だけ縦のoverflowを切らない（横はみ出しだけ止める） */
-.parallax-page { overflow-x: clip; overflow-y: visible; }
-/* 時間帯に合わせて星結びパネル自体の明るさと色味も移す */
-.parallax-scroll { --px-bright: 1; --px-sepia: 0; --px-sat: 1; }
-.parallax-stage .hoshimusubi-wrap { filter: brightness(var(--px-bright)) sepia(var(--px-sepia)) saturate(var(--px-sat)); }
-.px-tint { mix-blend-mode: screen; }
-.px-clouds { filter: blur(7px); opacity: .8; }
-.px-sun { width: 130px; height: 130px; margin: -65px; }
-/* 結果のあとの「声で読む」ボタンまで画面内に収める */
-.parallax-stage .hoshimusubi-wrap { height: calc(100svh - 262px); min-height: 440px; }
-/* 色の重なりは星結びパネルだけにかける（ボタンにはかけない） */
-.px-tint { inset: 64px 20px auto; height: calc(100svh - 262px); min-height: 440px; }
