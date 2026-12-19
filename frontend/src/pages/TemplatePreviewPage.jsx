@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { getAuthStatus } from '../api/auth.js'
 import { getTemplate } from '../api/heroTemplate.js'
 import Header from '../components/Header.jsx'
+import PigmentPreview from '../components/PigmentPreview.jsx'
+import PhototropismPreview from '../components/PhototropismPreview.jsx'
 
 // テンプレートの完成形をプレビューで見せる画面
 export default function TemplatePreviewPage() {
@@ -47,14 +49,22 @@ export default function TemplatePreviewPage() {
             <p>
               {template.title}（{template.type} / {template.motionType} / {template.status}）
             </p>
-            {/* 完成形は完成サンプルと同じ静的サイトそのものを表示する。
+            {/* 動きの種類で完成形を切り替える。
+                顔料と光へ傾く草花はその場で触って動く形、
+                それ以外は完成サンプルと同じ静的サイトそのものを表示する。
                 枠の中をスクロールすると、昼から夜への変化や
                 カードの滑り込みがそのまま動く */}
-            <iframe
-              className="preview-frame"
-              src="/sample-site/index.html"
-              title="テンプレートの完成形プレビュー（Sample Studio）"
-            />
+            {template.motionType === '顔料' ? (
+              <PigmentPreview title={template.title} />
+            ) : template.motionType === '光へ傾く草花' ? (
+              <PhototropismPreview title={template.title} />
+            ) : (
+              <iframe
+                className="preview-frame"
+                src="/sample-site/index.html"
+                title="テンプレートの完成形プレビュー（Sample Studio）"
+              />
+            )}
             <p>
               <Link to={`/templates/${template.id}/edit`}>編集する</Link>
               {' / '}

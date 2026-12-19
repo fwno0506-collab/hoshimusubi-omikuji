@@ -642,3 +642,185 @@ form textarea {
     transition: none;
   }
 }
+
+/* ここから下は顔料と光へ傾く草花のテンプレートで追加 */
+
+/* 顔料。生成り色の地に噴霧のキャンバスを敷く */
+.pigment-stage {
+  position: relative;
+  height: 85dvh;
+  min-height: 520px;
+  overflow: hidden;
+  border: 1px solid rgba(74, 62, 44, 0.25);
+  border-radius: 28px;
+  background:
+    radial-gradient(90% 70% at 50% 40%, #f4efe2 0%, #ece4d2 70%, #e2d7bf 100%);
+  color: #2c2a24;
+}
+
+.pigment-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* 見出しは真ん中に、大きなセリフ体で。操作の邪魔をしない */
+.pigment-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  pointer-events: none;
+}
+
+.pigment-eyebrow {
+  margin: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(44, 42, 36, 0.6);
+}
+
+.pigment-text h2 {
+  margin: 18px 0 0;
+  font-family: "Instrument Serif", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: clamp(40px, 7vw, 84px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+}
+
+.pigment-text h2 em {
+  font-style: italic;
+}
+
+.pigment-note {
+  max-width: 30em;
+  margin: 22px 0 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: rgba(44, 42, 36, 0.72);
+}
+
+/* 下真ん中の小さな操作盤。色選びと消すボタン */
+.pigment-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 1px solid rgba(44, 42, 36, 0.35);
+  border-radius: 999px;
+  background: rgba(244, 239, 226, 0.85);
+}
+
+.pigment-dot {
+  width: 22px;
+  height: 22px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pigment-dot.is-on {
+  border-color: #2c2a24;
+  box-shadow: 0 0 0 2px #f4efe2 inset;
+}
+
+.pigment-clear {
+  border: 1px solid rgba(44, 42, 36, 0.5);
+  border-radius: 999px;
+  background: #2c2a24;
+  color: #f4efe2;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  padding: 6px 16px;
+  cursor: pointer;
+}
+
+/* 光へ傾く草花。朝焼け色の地に線画の草花を描く */
+.photo-stage {
+  position: relative;
+  height: 85dvh;
+  min-height: 520px;
+  overflow: hidden;
+  border: 1px solid rgba(122, 90, 52, 0.3);
+  border-radius: 28px;
+  background:
+    radial-gradient(70% 55% at 82% 22%, rgba(255, 205, 130, 0.85) 0%, rgba(255, 205, 130, 0) 60%),
+    linear-gradient(180deg, #f7ead2 0%, #f3ddba 48%, #e8cda3 78%, #d9ba8a 100%);
+  color: #3d3122;
+}
+
+.photo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* 見出しは左上に、大きなセリフ体で */
+.photo-text {
+  position: absolute;
+  top: clamp(28px, 6vh, 56px);
+  left: clamp(24px, 4vw, 48px);
+  max-width: 34em;
+  pointer-events: none;
+}
+
+.photo-eyebrow {
+  margin: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(61, 49, 34, 0.6);
+}
+
+.photo-text h2 {
+  margin: 16px 0 0;
+  font-family: "Instrument Serif", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: clamp(38px, 6.4vw, 76px);
+  font-weight: 400;
+  line-height: 1.14;
+}
+
+.photo-text h2 em {
+  font-style: italic;
+}
+
+.photo-note {
+  max-width: 28em;
+  margin: 20px 0 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: rgba(61, 49, 34, 0.75);
+}
+
+/* 右下の植えた数の表示 */
+.photo-count {
+  position: absolute;
+  right: clamp(24px, 4vw, 48px);
+  bottom: 24px;
+  margin: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(61, 49, 34, 0.65);
+  pointer-events: none;
+}

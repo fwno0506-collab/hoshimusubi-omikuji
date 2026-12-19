@@ -6,7 +6,7 @@ import Header from '../components/Header.jsx'
 
 // 種類・動きの種類・状態の選択肢
 const TYPE_OPTIONS = ['ヒーロー', 'カード']
-const MOTION_OPTIONS = ['昼から夜', '動画ヒーロー', '3Dカード', 'オープニング']
+const MOTION_OPTIONS = ['昼から夜', '動画ヒーロー', '3Dカード', 'オープニング', '顔料', '光へ傾く草花']
 const STATUS_OPTIONS = ['下書き', '完成']
 
 // 登録と編集の共通画面。
