@@ -7,9 +7,10 @@
 import { loadSoundOn } from './sound.js'
 
 const BGM_URL = new URL('../assets/bgm-sacred-divination.mp3', import.meta.url).href
-// 通常の音量。声の間はフェイドアウトして無音にする（声を聞き取りやすくするため）
+// 通常の音量。声の間はフェイドアウトして元の3割まで下げる
+// （声は聞き取りやすく、BGMがうっすら残る形）
 const NORMAL_VOLUME = 0.16
-const VOICE_VOLUME = 0
+const VOICE_VOLUME = NORMAL_VOLUME * 0.3
 // フェイドにかける時間（ミリ秒）。急に変わらないよう、ゆっくり滑らかに変える
 const FADE_OUT_MS = 1400
 const FADE_IN_MS = 1800
@@ -78,10 +79,8 @@ export function startBgm() {
     audio.volume = 0
     return audio.play()
       .then(() => {
-        // 声が鳴っている間は無音のまま。そうでなければフェイドインする
-        if (!voicePlaying) {
-          fadeVolumeTo(NORMAL_VOLUME, START_FADE_IN_MS)
-        }
+        // 声が鳴っている間は元の3割まで。そうでなければ通常の音量までフェイドインする
+        fadeVolumeTo(voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME, START_FADE_IN_MS)
         return true
       })
       .catch(() => {
