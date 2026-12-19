@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import TopPage from './pages/TopPage.jsx'
 import GuidePage from './pages/GuidePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import OpeningGate from './components/opening/OpeningGate.jsx'
 import DrawPage from './pages/DrawPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import DetailPage from './pages/DetailPage.jsx'
@@ -13,7 +14,8 @@ export default function App() {
       {/* 紹介トップと使い方は、見るだけなのでログイン不要 */}
       <Route path="/" element={<TopPage />} />
       <Route path="/guide" element={<GuidePage />} />
-      <Route path="/login" element={<LoginPage />} />
+      {/* ログイン画面の前に8秒のオープニングPV（スキップ可） */}
+      <Route path="/login" element={<OpeningGate><LoginPage /></OpeningGate>} />
       <Route path="/fortune" element={<DrawPage />} />
       <Route path="/history" element={<HistoryPage />} />
       <Route path="/history/:id" element={<DetailPage />} />
