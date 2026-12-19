@@ -146,10 +146,15 @@ class StarOmikuji extends HTMLElement {
         burst=clock
       }
       button.textContent='もう一度引く'
+      // 音の合図（結果カードが出たところ）
+      this.onShow?.(data)
     }
     async function draw(){
       if(busy)return
       busy=true
+      // 音の合図（引き始め）。タップの瞬間に呼ぶことで iPhone でも音が出る。
+      // 動きがオンかどうかも渡す（札が飛ぶ音のタイミング合わせ用）。
+      this.onDrawStart?.(motion.checked)
       reset()
       find('.error').textContent=''
       root.classList.add('draw')
@@ -163,6 +168,8 @@ class StarOmikuji extends HTMLElement {
         if(stop.signal.aborted)return
         show(result)
       } catch {
+        // 音の合図（失敗したので、予約した音を取り消す）
+        this.onDrawError?.()
         reset()
         find('.error').textContent='結果を取得できませんでした。履歴をご確認ください。'
       } finally {

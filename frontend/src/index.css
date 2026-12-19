@@ -137,3 +137,7 @@ form input, form textarea { display: block; width: 100%; padding: 10px; margin-t
 .swipe-delete-button { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 18px; cursor: pointer; opacity: .75; }
 .swipe-delete-button:hover { opacity: 1; }
 .swipe-row .history-item { background: linear-gradient(160deg, #2a2350, #1b1740 60%, #241d4d); }
+
+/* 効果音のオン／オフ切り替え */
+.sound-row { margin-top: 12px; }
+.sound-button { padding: 8px 20px; font-size: 14px; }

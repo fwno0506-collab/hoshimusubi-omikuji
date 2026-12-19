@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { getAuthStatus } from '../api/auth.js'
 import { drawFortune } from '../api/fortune.js'
@@ -9,6 +9,15 @@ import Lucky from '../components/Lucky.jsx'
 import { COLOR_HEX } from '../utils/colors.js'
 import OmikujiView from '../components/hoshimusubi/OmikujiView.jsx'
 import { speakFortune } from '../utils/speech.js'
+import {
+  loadSoundOn,
+  saveSoundOn,
+  prepareSound,
+  playKarakaraSound,
+  playShuSound,
+  playPaperSound,
+  playDaikichiSound,
+} from '../utils/sound.js'
 
 // 占いを引く画面（おみくじは星結びの見た目、タロットは従来のカード）
 export default function DrawPage() {
@@ -18,6 +27,21 @@ export default function DrawPage() {
   const [result, setResult] = useState(null)
   const [drawing, setDrawing] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [soundOn, setSoundOn] = useState(loadSoundOn)
+  const shuTimer = useRef(null)
+
+  // 画面を離れるときは、予約した「シュッ」の音を取り消す
+  useEffect(() => () => clearTimeout(shuTimer.current), [])
+
+  // 音のオン／オフを切り替えて保存する。オンにしたときは紙の音で確認できる。
+  function handleSoundToggle() {
+    const nextSoundOn = !soundOn
+    setSoundOn(nextSoundOn)
+    saveSoundOn(nextSoundOn)
+    if (nextSoundOn) {
+      playPaperSound()
+    }
+  }
 
   useEffect(() => {
     async function checkLoginStatus() {
@@ -56,7 +80,33 @@ export default function DrawPage() {
     }
   }, [navigate])
 
+  // 引き始めの音。筒のカラカラを鳴らし、札が飛び出す頃（約790ms）にシュッを予約する。
+  // 動きがオフのときは札が飛ばないので、シュッは鳴らさない。
+  const handleOmikujiDrawStart = useCallback((motionOn) => {
+    playKarakaraSound()
+    clearTimeout(shuTimer.current)
+    if (motionOn) {
+      shuTimer.current = setTimeout(playShuSound, 790)
+    }
+  }, [])
+
+  // 結果カードが出たときの音。紙の音を鳴らし、大吉ならキラキラ音も鳴らす。
+  // カードが出るタイミングそのものに合わせるので、サーバーが遅くてもずれない。
+  const handleOmikujiShow = useCallback((data) => {
+    playPaperSound()
+    if (data.rank === '大吉') {
+      playDaikichiSound()
+    }
+  }, [])
+
+  // 抽選に失敗したら、予約したシュッを取り消す
+  const handleOmikujiDrawError = useCallback(() => {
+    clearTimeout(shuTimer.current)
+  }, [])
+
   async function handleTarotDraw() {
+    // タップの瞬間に音を起こしておく（カードが出るときの紙の音のため）
+    prepareSound()
     setErrorMessage('')
     setDrawing(true)
     setResult(null)
@@ -65,6 +115,7 @@ export default function DrawPage() {
       setTimeout(() => {
         setResult(drawn)
         setDrawing(false)
+        playPaperSound()
       }, 1100)
     } catch (error) {
       setDrawing(false)
@@ -95,11 +146,26 @@ export default function DrawPage() {
             </button>
           ))}
         </div>
+        <div className="button-row sound-row">
+          <button
+            type="button"
+            className="sub-button sound-button"
+            aria-pressed={soundOn}
+            onClick={handleSoundToggle}
+          >
+            {soundOn ? '🔊 音オン' : '🔇 音オフ'}
+          </button>
+        </div>
 
         {fortuneType === 'おみくじ' ? (
           <>
             <div className="hoshimusubi-wrap">
-              <OmikujiView drawFortune={handleOmikujiDraw} />
+              <OmikujiView
+                drawFortune={handleOmikujiDraw}
+                onDrawStart={handleOmikujiDrawStart}
+                onShow={handleOmikujiShow}
+                onDrawError={handleOmikujiDrawError}
+              />
             </div>
             {result?.fortuneType === 'おみくじ' && (
               <div className="button-row">
