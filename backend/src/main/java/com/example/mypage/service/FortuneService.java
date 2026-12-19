@@ -5,7 +5,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -91,6 +93,8 @@ public class FortuneService {
     private final MemberRepository memberRepository;
     private final VoiceService voiceService;
     private final Random random = new Random();
+    // 音声を作れなかった結果のid（画面が待たずにブラウザ読み上げへ切り替えるための合図）
+    private final Set<Long> voiceFailedIds = ConcurrentHashMap.newKeySet();
 
     public FortuneService(FortuneResultRepository fortuneResultRepository, MemberRepository memberRepository,
             VoiceService voiceService) {
@@ -144,6 +148,9 @@ public class FortuneService {
                     saved.setVoiceMp3(mp3);
                     fortuneResultRepository.save(saved);
                 });
+            } else {
+                // エンジンやffmpegが無いとき。画面は待たずにブラウザ読み上げで自動再生する
+                voiceFailedIds.add(id);
             }
         });
     }
@@ -188,7 +195,9 @@ public class FortuneService {
 
     public FortuneResultResponse getResult(String loginId, Long id) {
         Member member = findMemberOrThrow(loginId);
-        return FortuneResultResponse.from(findResultOrThrow(id, member));
+        FortuneResult result = findResultOrThrow(id, member);
+        boolean voiceFailed = result.getVoiceMp3() == null && voiceFailedIds.contains(id);
+        return FortuneResultResponse.from(result, voiceFailed);
     }
 
     /** メモだけを更新する */

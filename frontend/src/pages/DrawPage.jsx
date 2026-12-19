@@ -9,7 +9,7 @@ import Lucky from '../components/Lucky.jsx'
 import Icon from '../components/Icons.jsx'
 import { COLOR_HEX } from '../utils/colors.js'
 import OmikujiView from '../components/hoshimusubi/OmikujiView.jsx'
-import { speakFortune } from '../utils/speech.js'
+import { speakFortune, prepareVoicePlayback, stopVoicePlayback } from '../utils/speech.js'
 import {
   loadSoundOn,
   saveSoundOn,
@@ -31,9 +31,18 @@ export default function DrawPage() {
   const [soundOn, setSoundOn] = useState(loadSoundOn)
   const shuTimer = useRef(null)
   const resultIdRef = useRef(null)
+  // 自動再生の判定に使う最新の設定と、すでに自動再生した結果のid
+  const soundOnRef = useRef(soundOn)
+  useEffect(() => {
+    soundOnRef.current = soundOn
+  }, [soundOn])
+  const autoPlayedIdRef = useRef(null)
 
-  // 画面を離れるときは、予約した「シュッ」の音を取り消す
-  useEffect(() => () => clearTimeout(shuTimer.current), [])
+  // 画面を離れるときは、予約した「シュッ」の音と再生中の声を取り消す
+  useEffect(() => () => {
+    clearTimeout(shuTimer.current)
+    stopVoicePlayback()
+  }, [])
 
   // 音のオン／オフを切り替えて保存する。オンにしたときは紙の音で確認できる。
   function handleSoundToggle() {
@@ -42,6 +51,9 @@ export default function DrawPage() {
     saveSoundOn(nextSoundOn)
     if (nextSoundOn) {
       playPaperSound()
+    } else {
+      // 音をオフにしたら、再生中の声も止める
+      stopVoicePlayback()
     }
   }
 
@@ -61,21 +73,52 @@ export default function DrawPage() {
     checkLoginStatus()
   }, [navigate])
 
-  // 音声（mp3）は裏で作られるので、できあがるまで少し待って結果に付ける。
+  // 引いた瞬間に、DBに保存されたまいの声mp3を読み込んで自動再生する。
+  // 音声は裏で変換されるので、できあがるまで短く待ってから取得して鳴らす。
+  // 次におみくじを引いたら、その新しい結果の保存済み音声が鳴る。
   // 「声で読む」は引いた直後のこの画面だけ（履歴では読まない）。
-  const waitForVoice = useCallback(async (id) => {
-    for (let i = 0; i < 30; i += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 2000))
+  const waitForVoiceAndAutoPlay = useCallback(async (drawn) => {
+    const id = drawn.id
+    // すでにmp3があるときは、そのままDBから読み込んで鳴らす
+    if (drawn.hasVoice) {
+      if (soundOnRef.current && autoPlayedIdRef.current !== id) {
+        autoPlayedIdRef.current = id
+        speakFortune(drawn, { auto: true })
+      }
+      return
+    }
+    for (let i = 0; i < 60; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      // 次を引いていたら、古い結果の音声は鳴らさない
       if (resultIdRef.current !== id) return
       try {
         const updated = await getFortune(id)
+        if (resultIdRef.current !== id) return
         if (updated.hasVoice) {
-          if (resultIdRef.current === id) setResult(updated)
+          setResult(updated)
+          if (soundOnRef.current && autoPlayedIdRef.current !== id) {
+            autoPlayedIdRef.current = id
+            // DBのvoice_mp3をAPIから読み込んで、そのまま自動再生する
+            speakFortune(updated, { auto: true })
+          }
+          return
+        }
+        if (updated.voiceFailed) {
+          // エンジンが無いときは待たずにブラウザ読み上げで自動再生する
+          if (soundOnRef.current && autoPlayedIdRef.current !== id) {
+            autoPlayedIdRef.current = id
+            speakFortune(updated, { auto: true })
+          }
           return
         }
       } catch {
         return
       }
+    }
+    // 長く待っても音声ができなければ、ブラウザ読み上げで自動再生する
+    if (resultIdRef.current === id && soundOnRef.current && autoPlayedIdRef.current !== id) {
+      autoPlayedIdRef.current = id
+      speakFortune(drawn, { auto: true })
     }
   }, [])
 
@@ -86,7 +129,7 @@ export default function DrawPage() {
       const drawn = await drawFortune('おみくじ')
       resultIdRef.current = drawn.id
       setResult(drawn)
-      waitForVoice(drawn.id)
+      waitForVoiceAndAutoPlay(drawn)
       return {
         rank: drawn.fortune,
         message: drawn.message,
@@ -100,11 +143,15 @@ export default function DrawPage() {
       }
       throw error
     }
-  }, [navigate, waitForVoice])
+  }, [navigate, waitForVoiceAndAutoPlay])
 
   // 引き始めの音。筒のカラカラを鳴らし、札が飛び出す頃（約790ms）にシュッを予約する。
   // 動きがオフのときは札が飛ばないので、シュッは鳴らさない。
   const handleOmikujiDrawStart = useCallback((motionOn) => {
+    // タップの瞬間に、効果音と声の自動再生を解錠しておく（iPhone対策）
+    prepareSound()
+    stopVoicePlayback()
+    prepareVoicePlayback()
     playKarakaraSound()
     clearTimeout(shuTimer.current)
     if (motionOn) {
@@ -127,15 +174,17 @@ export default function DrawPage() {
   }, [])
 
   async function handleTarotDraw() {
-    // タップの瞬間に音を起こしておく（カードが出るときの紙の音のため）
+    // タップの瞬間に音を起こしておく（紙の音と、声の自動再生のため）
     prepareSound()
+    stopVoicePlayback()
+    prepareVoicePlayback()
     setErrorMessage('')
     setDrawing(true)
     setResult(null)
     try {
       const drawn = await drawFortune('タロット')
       resultIdRef.current = drawn.id
-      waitForVoice(drawn.id)
+      waitForVoiceAndAutoPlay(drawn)
       setTimeout(() => {
         setResult(drawn)
         setDrawing(false)

@@ -1,25 +1,93 @@
-// 「声で読む」：保存済み音声（まいの声）があればそれを再生し、
-// 無ければブラウザの読み上げ機能で読む
-let currentAudio = null
+// 「声で読む」：DBに保存済みの音声（まいの声mp3）があればそれを再生し、
+// 無ければブラウザの読み上げ機能で読む。
+// 引いた瞬間に自動再生できるよう、タップのタイミングで再生の仕組みを解錠しておく。
+let voiceAudio = null
 
-export function speakFortune(result) {
-  if (result.hasVoice) {
-    if (currentAudio) {
-      currentAudio.pause()
+// 無音の短い音（解錠用）
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='
+
+function getVoiceAudio() {
+  if (!voiceAudio) {
+    voiceAudio = new Audio()
+    voiceAudio.preload = 'auto'
+  }
+  return voiceAudio
+}
+
+// 引くボタンをタップした瞬間に呼ぶ。
+// iPhoneでは、タップと関係ないタイミングの自動再生が止められることがあるため、
+// 無音を一瞬だけ再生して、同じ再生部品をあとでmp3再生に使い回せるようにする。
+export function prepareVoicePlayback() {
+  try {
+    const audio = getVoiceAudio()
+    audio.muted = true
+    audio.src = SILENT_WAV
+    const played = audio.play()
+    if (played) {
+      played
+        .then(() => {
+          audio.pause()
+          audio.currentTime = 0
+          audio.muted = false
+        })
+        .catch(() => {
+          audio.muted = false
+        })
+    } else {
+      audio.muted = false
     }
+  } catch {
+    // 解錠できなくても占いは止めない（ボタンで再生できる）
+  }
+  // ブラウザ読み上げ側もタップのタイミングで起こしておく
+  try {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.resume()
+    }
+  } catch {
+    // 読み上げが無くても占いは止めない
+  }
+}
+
+// 再生中の音声・読み上げを止める（次を引いたとき・音をオフにしたとき）
+export function stopVoicePlayback() {
+  try {
+    if (voiceAudio) {
+      voiceAudio.pause()
+      voiceAudio.currentTime = 0
+    }
+  } catch {
+    // 止められなくても占いは止めない
+  }
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel()
+  }
+}
+
+// 保存済みmp3をDBから読み込んで再生する。無ければブラウザ読み上げ。
+// auto=true のときは自動再生用（失敗しても警告は出さない）。
+export function speakFortune(result, { auto = false } = {}) {
+  if (result.hasVoice) {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel()
     }
-    currentAudio = new Audio(`/api/fortunes/${result.id}/voice`)
-    currentAudio.play().catch(() => speakWithBrowser(result))
+    const audio = getVoiceAudio()
+    audio.pause()
+    audio.muted = false
+    // DBのvoice_mp3を返すAPIから、そのまま読み込んで再生する
+    audio.src = `/api/fortunes/${result.id}/voice`
+    audio.currentTime = 0
+    audio.play().catch(() => speakWithBrowser(result, auto))
     return
   }
-  speakWithBrowser(result)
+  speakWithBrowser(result, auto)
 }
 
-function speakWithBrowser(result) {
+function speakWithBrowser(result, auto = false) {
   if (!('speechSynthesis' in window)) {
-    alert('このブラウザは読み上げに対応していません。')
+    if (!auto) {
+      alert('このブラウザは読み上げに対応していません。')
+    }
     return
   }
   window.speechSynthesis.cancel()
