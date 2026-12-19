@@ -1,11 +1,72 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getAuthStatus } from '../api/auth.js'
-import { getHistory } from '../api/fortune.js'
+import { deleteFortune, getHistory } from '../api/fortune.js'
 import Header from '../components/Header.jsx'
 import Stars from '../components/Stars.jsx'
 
-// 履歴一覧（運勢で検索できる）
+// 履歴の1行。左へスワイプするとゴミ箱が出て、離すと確認して削除する。
+function HistoryRow({ result, onDelete }) {
+  const [offsetX, setOffsetX] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const startX = useRef(null)
+  const swiped = useRef(false)
+
+  function handlePointerDown(event) {
+    startX.current = event.clientX
+    setDragging(true)
+    swiped.current = false
+  }
+
+  function handlePointerMove(event) {
+    if (startX.current === null) return
+    const dx = event.clientX - startX.current
+    if (dx < -8) swiped.current = true
+    setOffsetX(Math.max(-140, Math.min(0, dx)))
+  }
+
+  async function handlePointerUp() {
+    const shouldDelete = offsetX < -90
+    startX.current = null
+    setDragging(false)
+    setOffsetX(0)
+    if (shouldDelete) {
+      await onDelete(result)
+    }
+  }
+
+  return (
+    <li className="swipe-row">
+      <div className="swipe-trash" aria-hidden="true">🗑️</div>
+      <Link
+        to={`/history/${result.id}`}
+        className={`history-item fortune-${result.fortuneType === 'タロット' ? 'tarot' : result.fortune}`}
+        style={{ transform: `translateX(${offsetX}px)`, transition: dragging ? 'none' : 'transform .25s ease' }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onClick={(event) => { if (swiped.current) event.preventDefault() }}
+        draggable={false}
+      >
+        <span className="history-fortune">{result.fortune}</span>
+        <span className="history-type">{result.fortuneType}{result.cardPosition ? `・${result.cardPosition}` : ''}</span>
+        <span className="history-date">{result.fortuneDate}</span>
+        <span className="history-message">{result.message}</span>
+      </Link>
+      <button
+        type="button"
+        className="swipe-delete-button"
+        aria-label={`${result.fortune}の履歴を削除`}
+        onClick={() => onDelete(result)}
+      >
+        🗑️
+      </button>
+    </li>
+  )
+}
+
+// 履歴一覧（運勢で検索できる。左スワイプでゴミ箱へ捨てられる）
 export default function HistoryPage() {
   const navigate = useNavigate()
   const [loginId, setLoginId] = useState('')
@@ -39,12 +100,25 @@ export default function HistoryPage() {
     }
   }
 
+  async function handleDelete(result) {
+    if (!window.confirm(`${result.fortuneDate}の「${result.fortune}」をゴミ箱へ捨てますか？`)) {
+      return
+    }
+    try {
+      await deleteFortune(result.id)
+      setResults((current) => current.filter((item) => item.id !== result.id))
+    } catch {
+      setErrorMessage('削除できませんでした。')
+    }
+  }
+
   return (
     <div className="night-page">
       <Stars />
       <Header loginId={loginId} />
       <main className="night-inner left wide">
         <h1>占いの履歴</h1>
+        <p className="lead-small">左へスワイプすると、ゴミ箱へ捨てられます。</p>
         <form className="search-form" onSubmit={handleSearch}>
           <input
             value={keyword}
@@ -59,14 +133,7 @@ export default function HistoryPage() {
         ) : (
           <ul className="history-list">
             {results.map((result) => (
-              <li key={result.id}>
-                <Link to={`/history/${result.id}`} className={`history-item fortune-${result.fortuneType === 'タロット' ? 'tarot' : result.fortune}`}>
-                  <span className="history-fortune">{result.fortune}</span>
-                  <span className="history-type">{result.fortuneType}{result.cardPosition ? `・${result.cardPosition}` : ''}</span>
-                  <span className="history-date">{result.fortuneDate}</span>
-                  <span className="history-message">{result.message}</span>
-                </Link>
-              </li>
+              <HistoryRow key={result.id} result={result} onDelete={handleDelete} />
             ))}
           </ul>
         )}
