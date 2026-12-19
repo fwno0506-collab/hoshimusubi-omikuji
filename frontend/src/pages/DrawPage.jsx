@@ -4,12 +4,14 @@ import { getAuthStatus } from '../api/auth.js'
 import { drawFortune } from '../api/fortune.js'
 import Header from '../components/Header.jsx'
 import Stars from '../components/Stars.jsx'
+import TarotCard from '../components/TarotCard.jsx'
 import { speakFortune } from '../utils/speech.js'
 
 // 占いを引く画面
 export default function DrawPage() {
   const navigate = useNavigate()
   const [loginId, setLoginId] = useState('')
+  const [fortuneType, setFortuneType] = useState('おみくじ')
   const [result, setResult] = useState(null)
   const [drawing, setDrawing] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -35,7 +37,7 @@ export default function DrawPage() {
     setDrawing(true)
     setResult(null)
     try {
-      const drawn = await drawFortune()
+      const drawn = await drawFortune(fortuneType)
       // カードがめくれる感じを出すため、少し待ってから結果を見せる
       setTimeout(() => {
         setResult(drawn)
@@ -58,12 +60,28 @@ export default function DrawPage() {
       <main className="night-inner">
         <h1>今日の運勢</h1>
         <p className="lead-small">心を静かにして、ボタンを押してね。</p>
+        <div className="type-selector" role="tablist" aria-label="占いの種類">
+          {['おみくじ', 'タロット'].map((type) => (
+            <button
+              key={type}
+              type="button"
+              className={fortuneType === type ? 'type-button selected' : 'type-button'}
+              onClick={() => { setFortuneType(type); setResult(null) }}
+            >
+              {type === 'おみくじ' ? '🎋 おみくじ' : '🃏 タロット'}
+            </button>
+          ))}
+        </div>
 
         <div className={`fortune-card ${drawing ? 'flipping' : ''} ${result ? 'opened' : ''}`}>
           {result ? (
             <>
-              <p className="fortune-date">{result.fortuneDate}</p>
-              <p className="fortune-level">{result.fortune}</p>
+              <p className="fortune-date">{result.fortuneDate} ／ {result.fortuneType}</p>
+              {result.fortuneType === 'タロット' ? (
+                <TarotCard name={result.fortune} position={result.cardPosition} />
+              ) : (
+                <p className="fortune-level">{result.fortune}</p>
+              )}
               <p className="fortune-message">{result.message}</p>
               <p className="fortune-lucky">
                 ラッキーアイテム：{result.luckyItem}<br />
@@ -73,7 +91,7 @@ export default function DrawPage() {
           ) : (
             <>
               <p className="fortune-mark">🌙</p>
-              <p>{drawing ? '星に聞いています…' : 'まだ引いていません'}</p>
+              <p>{drawing ? '星に聞いています…' : fortuneType === 'タロット' ? 'カードを1枚引いてね' : 'まだ引いていません'}</p>
             </>
           )}
         </div>
@@ -82,7 +100,7 @@ export default function DrawPage() {
 
         <div className="button-row">
           <button type="button" className="main-button" onClick={handleDraw} disabled={drawing}>
-            {result ? 'もう一度引く' : '占いを引く'}
+            {result ? 'もう一度引く' : fortuneType === 'タロット' ? 'タロットを引く' : 'おみくじを引く'}
           </button>
           {result && (
             <button type="button" className="sub-button" onClick={() => speakFortune(result)}>

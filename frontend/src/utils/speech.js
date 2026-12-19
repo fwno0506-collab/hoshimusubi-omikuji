@@ -5,7 +5,10 @@ export function speakFortune(result) {
     return
   }
   window.speechSynthesis.cancel()
-  const text = `今日の運勢は、${result.fortune}です。${result.message}ラッキーアイテムは${result.luckyItem}、ラッキーカラーは${result.luckyColor}です。`
+  const head = result.fortuneType === 'タロット'
+    ? `タロットは、${result.fortune}の${result.cardPosition}です。`
+    : `今日の運勢は、${result.fortune}です。`
+  const text = `${head}${result.message}ラッキーアイテムは${result.luckyItem}、ラッキーカラーは${result.luckyColor}です。`
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = 'ja-JP'
   utterance.rate = 0.95

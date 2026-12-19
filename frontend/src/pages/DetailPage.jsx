@@ -4,6 +4,7 @@ import { getAuthStatus } from '../api/auth.js'
 import { deleteFortune, getFortune, updateMemo } from '../api/fortune.js'
 import Header from '../components/Header.jsx'
 import Stars from '../components/Stars.jsx'
+import TarotCard from '../components/TarotCard.jsx'
 import { speakFortune } from '../utils/speech.js'
 
 // 履歴の詳細（メモの編集と削除）
@@ -68,8 +69,12 @@ export default function DetailPage() {
         {result && (
           <>
             <div className="fortune-card opened">
-              <p className="fortune-date">{result.fortuneDate}</p>
-              <p className="fortune-level">{result.fortune}</p>
+              <p className="fortune-date">{result.fortuneDate} ／ {result.fortuneType}</p>
+              {result.fortuneType === 'タロット' ? (
+                <TarotCard name={result.fortune} position={result.cardPosition} />
+              ) : (
+                <p className="fortune-level">{result.fortune}</p>
+              )}
               <p className="fortune-message">{result.message}</p>
               <p className="fortune-lucky">
                 ラッキーアイテム：{result.luckyItem}<br />

@@ -10,7 +10,7 @@ export default function TopPage() {
         <p className="eyebrow">FORTUNE ROOM</p>
         <h1 className="big-title">よるの占い部屋</h1>
         <p className="lead">
-          ボタンを押すと、今日の運勢と一言メッセージ、<br />
+          おみくじとタロット、2つの占いが引けます。<br />ボタンを押すと、今日の運勢と一言メッセージ、<br />
           ラッキーアイテムとラッキーカラーが出てきます。
         </p>
         <div className="sample-card">

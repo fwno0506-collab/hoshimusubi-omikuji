@@ -11,8 +11,8 @@ export function getFortune(id) {
 }
 
 // 占いを引く（結果はサーバーで決まって、データベースに保存される）
-export function drawFortune() {
-  return apiPostJson('/api/fortunes/draw', {})
+export function drawFortune(fortuneType) {
+  return apiPostJson('/api/fortunes/draw', { fortuneType })
 }
 
 export function updateMemo(id, memo) {

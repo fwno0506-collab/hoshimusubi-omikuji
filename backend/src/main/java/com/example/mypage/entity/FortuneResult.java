@@ -32,9 +32,17 @@ public class FortuneResult {
     @Column(name = "fortune_date", nullable = false)
     private LocalDate fortuneDate;
 
-    /** 運勢（大吉・吉・中吉・小吉・末吉・凶） */
-    @Column(nullable = false, length = 10)
+    /** 占いの種類（おみくじ／タロット） */
+    @Column(name = "fortune_type", nullable = false, length = 20)
+    private String fortuneType;
+
+    /** 結果（おみくじは大吉など、タロットはカード名） */
+    @Column(nullable = false, length = 30)
     private String fortune;
+
+    /** タロットの向き（正位置／逆位置。おみくじのときは空） */
+    @Column(name = "card_position", length = 10)
+    private String cardPosition;
 
     /** 一言メッセージ */
     @Column(nullable = false, length = 200)

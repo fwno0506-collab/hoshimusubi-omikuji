@@ -49,7 +49,7 @@ export default function HistoryPage() {
           <input
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
-            placeholder="運勢で検索（例：吉）"
+            placeholder="検索（例：吉、タロット、月）"
           />
           <button type="submit" className="sub-button">検索</button>
         </form>
@@ -62,6 +62,7 @@ export default function HistoryPage() {
               <li key={result.id}>
                 <Link to={`/history/${result.id}`} className="history-item">
                   <span className="history-fortune">{result.fortune}</span>
+                  <span className="history-type">{result.fortuneType}{result.cardPosition ? `・${result.cardPosition}` : ''}</span>
                   <span className="history-date">{result.fortuneDate}</span>
                   <span className="history-message">{result.message}</span>
                 </Link>

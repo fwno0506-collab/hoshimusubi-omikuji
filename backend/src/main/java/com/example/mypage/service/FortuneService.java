@@ -51,6 +51,33 @@ public class FortuneService {
             "金色", "空色", "桜色", "若葉色", "白", "紺色", "橙色", "紫色", "銀色", "赤"
     };
 
+
+    // タロット大アルカナ22枚（名前、正位置の意味、逆位置の意味）
+    private static final String[][] TAROT_CARDS = {
+            { "愚者", "新しい旅の始まり。自由に一歩を踏み出そう。", "無計画になっていないか、一度立ち止まって考えよう。" },
+            { "魔術師", "始める力がそろっている。自信を持って動こう。", "力の使いどころを見直すとき。焦らなくて大丈夫。" },
+            { "女教皇", "静かに考えると答えが見えてくる日。", "考えすぎて動けなくなっていないか確認しよう。" },
+            { "女帝", "豊かさとやさしさの日。身の回りを整えよう。", "甘えすぎ・頼りすぎに少し注意。" },
+            { "皇帝", "決めて進める力が強い日。約束を守ろう。", "意地を張りすぎると流れが止まるかも。" },
+            { "教皇", "信頼できる人の言葉が助けになる日。", "決まりに縛られすぎず、自分の考えも大事に。" },
+            { "恋人", "心が通じ合う日。大事な選択は素直に。", "気持ちが揺れているとき。無理に決めなくてよい。" },
+            { "戦車", "勢いよく前へ進める日。目標を決めて進もう。", "急ぎすぎに注意。方向を確かめてから進もう。" },
+            { "力", "やさしい強さが効く日。落ち着いて向き合おう。", "力みすぎているかも。少し緩めて大丈夫。" },
+            { "隠者", "一人で考える時間が宝になる日。", "閉じこもりすぎず、たまには人に話そう。" },
+            { "運命の輪", "流れが変わる日。チャンスを逃さないで。", "流れがゆっくりな日。無理に変えようとしなくてよい。" },
+            { "正義", "公平に判断できる日。バランスを取ろう。", "偏っていないか、もう一度見直そう。" },
+            { "吊るされた男", "見方を変えると道が開ける日。", "我慢しすぎていないか、自分をいたわろう。" },
+            { "死神", "終わりは新しい始まり。手放す勇気を。", "切り替えが進まない日。小さく始めてみよう。" },
+            { "節制", "ちょうどよい加減が運を呼ぶ日。", "やりすぎ・足りなさのバランスを見直そう。" },
+            { "悪魔", "誘惑に注意。でも楽しみはほどほどに。", "縛られていたものから離れられる日。" },
+            { "塔", "思いがけない変化の日。慌てず受け止めよう。", "小さな揺れで済むかも。備えをしておこう。" },
+            { "星", "希望が見える日。願いを言葉にしてみよう。", "自信が少し揺れる日。星は消えていないよ。" },
+            { "月", "あいまいな日。直感を信じてゆっくり進もう。", "不安が晴れて、見通しが良くなる日。" },
+            { "太陽", "明るく元気な日。素直に喜ぼう。", "元気が出にくい日。無理せず休もう。" },
+            { "審判", "目覚めの日。過去の努力が実を結ぶ。", "決心がつかない日。もう少し時間を取ろう。" },
+            { "世界", "完成と達成の日。よく頑張ったね。", "あと少しで完成。最後まで丁寧に進めよう。" }
+    };
+
     private final FortuneResultRepository fortuneResultRepository;
     private final MemberRepository memberRepository;
     private final Random random = new Random();
@@ -61,20 +88,31 @@ public class FortuneService {
     }
 
     /** 占いを1回引いて、結果をデータベースに保存して返す（これが「登録」） */
-    public FortuneResultResponse draw(String loginId) {
+    public FortuneResultResponse draw(String loginId, String fortuneType) {
         Member member = findMemberOrThrow(loginId);
-        int index = random.nextInt(FORTUNES.length);
-
         FortuneResult result = new FortuneResult();
         result.setFortuneDate(LocalDate.now());
-        result.setFortune(FORTUNES[index]);
-        result.setMessage(MESSAGES[index]);
         result.setLuckyItem(LUCKY_ITEMS[random.nextInt(LUCKY_ITEMS.length)]);
         result.setLuckyColor(LUCKY_COLORS[random.nextInt(LUCKY_COLORS.length)]);
         result.setMemo("");
         result.setCreatedAt(LocalDateTime.now());
         result.setMember(member);
 
+        if ("タロット".equals(fortuneType)) {
+            // 大アルカナ22枚から1枚引き、正位置か逆位置かを決める
+            String[] card = TAROT_CARDS[random.nextInt(TAROT_CARDS.length)];
+            boolean upright = random.nextBoolean();
+            result.setFortuneType("タロット");
+            result.setFortune(card[0]);
+            result.setCardPosition(upright ? "正位置" : "逆位置");
+            result.setMessage(upright ? card[1] : card[2]);
+        } else {
+            int index = random.nextInt(FORTUNES.length);
+            result.setFortuneType("おみくじ");
+            result.setFortune(FORTUNES[index]);
+            result.setCardPosition("");
+            result.setMessage(MESSAGES[index]);
+        }
         return FortuneResultResponse.from(fortuneResultRepository.save(result));
     }
 
@@ -86,7 +124,8 @@ public class FortuneService {
             results = fortuneResultRepository.findByMemberOrderByCreatedAtDesc(member);
         } else {
             results = fortuneResultRepository
-                    .findByMemberAndFortuneContainingOrderByCreatedAtDesc(member, keyword.trim());
+                    .findByMemberAndFortuneContainingOrMemberAndFortuneTypeContainingOrderByCreatedAtDesc(
+                            member, keyword.trim(), member, keyword.trim());
         }
         List<FortuneResultResponse> responses = new ArrayList<>();
         for (FortuneResult result : results) {
