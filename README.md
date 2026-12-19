@@ -185,5 +185,6 @@ frontend/src/
 └── api/          サーバーとの通信（fetch はここにまとめる）
 
 frontend/public/
-└── earthrise-hero.mp4   地球と月の動画（動画ヒーローの背景）
+├── earthrise-hero.mp4   地球と月の動画（動画ヒーローの背景）
+└── sample-site/         完成サンプルホームページ本体（静的サイト。表示文字は課題用）
 ```
