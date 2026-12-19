@@ -39,16 +39,24 @@ public class FortuneService {
             "新しいことを一つ試すのに向いている日。失敗も経験になる。",
             "休むことも大事な仕事。温かい飲み物で一息つこう。",
             "忘れていたものが見つかるかも。身の回りを整えてみて。",
-            "今日は慎重に。でも大丈夫、明日はまた新しい日が来る。"
+            "今日は慎重に。でも大丈夫、明日はまた新しい日が来る。",
+            "深呼吸を一つ。気持ちが整うと、見える景色が変わるよ。",
+            "ありがとうを一つ伝えると、いい流れが戻ってくる日。",
+            "好きな音楽を聴きながら歩くと、ひらめきが来るかも。",
+            "今日の小さな楽しみを、大事に味わってみよう。"
     };
 
+    // ラッキーアイテムは運勢とは別に、引くたびにランダムに選ぶ
     private static final String[] LUCKY_ITEMS = {
             "丸いもの", "青いペン", "温かいお茶", "小さなメモ帳", "お気に入りの靴",
-            "ハンカチ", "鍵", "本", "飴", "腕時計"
+            "ハンカチ", "鍵", "本", "飴", "腕時計", "お守り", "星のキーホルダー",
+            "温かい靴下", "小さな花", "木のスプーン", "ガラス玉"
     };
 
+    // ラッキーカラーも運勢とは別に、引くたびにランダムに選ぶ
     private static final String[] LUCKY_COLORS = {
-            "金色", "空色", "桜色", "若葉色", "白", "紺色", "橙色", "紫色", "銀色", "赤"
+            "金色", "空色", "桜色", "若葉色", "白", "紺色", "橙色", "紫色", "銀色", "赤",
+            "水色", "桃色", "黄緑色", "茶色", "黒", "黄色"
     };
 
 
@@ -111,7 +119,8 @@ public class FortuneService {
             result.setFortuneType("おみくじ");
             result.setFortune(FORTUNES[index]);
             result.setCardPosition("");
-            result.setMessage(MESSAGES[index]);
+            // 一言も運勢とは別にランダムに選ぶ
+            result.setMessage(MESSAGES[random.nextInt(MESSAGES.length)]);
         }
         return FortuneResultResponse.from(fortuneResultRepository.save(result));
     }
