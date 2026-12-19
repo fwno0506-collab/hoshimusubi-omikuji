@@ -247,6 +247,9 @@ export default function PhototropismPreview({ title }) {
         onClick={handleClick}
         aria-label="光へ傾く草花の画面。マウスを動かすと草花が傾き、クリックすると種が増えます"
       />
+      <p className="stage-corner corner-tl">SAMPLE STUDIO</p>
+      <p className="stage-corner corner-tc">PHOTOTROPISM</p>
+      <p className="stage-corner corner-tr">PLANT A SEED / LET THE SUN SET ↓</p>
       <div className="photo-text">
         <p className="photo-eyebrow">Sample Studio — Phototropism</p>
         <h2>

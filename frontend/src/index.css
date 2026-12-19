@@ -843,3 +843,13 @@ form textarea {
 .pigment-stage.phase-2 .pigment-canvas { filter:brightness(1.9) saturate(1.6) drop-shadow(0 0 6px rgba(143,227,136,.35)); }
 .pigment-stage.phase-2 .pigment-eyebrow, .pigment-stage.phase-2 .pigment-note { color:rgba(238,241,248,.75); }
 .pigment-stage.phase-2 .pigment-controls { background:rgba(20,26,40,.85); border-color:rgba(238,241,248,.35); }
+
+/* 写真の四隅の小さな文字に寄せる */
+.stage-corner { position:absolute; z-index:2; margin:0; font-family:"JetBrains Mono",monospace; font-size:10px; letter-spacing:.22em; opacity:.62; pointer-events:none; }
+.corner-tl { top:20px; left:26px; }
+.corner-tc { top:20px; left:50%; transform:translateX(-50%); }
+.corner-tr { top:20px; right:26px; font-style:italic; letter-spacing:.08em; }
+.corner-bl { left:26px; bottom:24px; letter-spacing:.04em; line-height:1.7; font-family:inherit; }
+.pigment-controls { background:rgba(28,28,26,.92); border-color:rgba(244,239,226,.25); }
+.pigment-clear { background:#f4efe2; color:#2c2a24; border-color:transparent; }
+.photo-text h2, .pigment-text h2 { letter-spacing:-.01em; }

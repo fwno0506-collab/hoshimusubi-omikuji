@@ -141,6 +141,14 @@ export default function PigmentPreview({ title }) {
     ctx.clearRect(0, 0, rect.width, rect.height)
   }
 
+  // 今の模様を画像として保存する
+  function handleSave() {
+    const link = document.createElement('a')
+    link.download = 'pigment-pattern.png'
+    link.href = canvasRef.current.toDataURL('image/png')
+    link.click()
+  }
+
   return (
     <section className={`pigment-stage phase-${phase}`}>
       <canvas
@@ -150,6 +158,10 @@ export default function PigmentPreview({ title }) {
         onPointerDown={handlePointerMove}
         aria-label="顔料を噴霧できる画面。マウスや指を動かすと模様が増えます"
       />
+      <p className="stage-corner corner-tl">SAMPLE STUDIO</p>
+      <p className="stage-corner corner-tc">01 噴霧 / 02 模様 / 03 証明</p>
+      <p className="stage-corner corner-tr">Original Series No. 2464</p>
+      <p className="stage-corner corner-bl">この面はその場で塗られています。<br />動かすと噴霧され、押しながらだと濃くなります。</p>
       <div className="pigment-text">
         <p className="pigment-eyebrow">Sample Studio — Pigment</p>
         <h2>
@@ -176,6 +188,9 @@ export default function PigmentPreview({ title }) {
         ))}
         <button type="button" className="pigment-clear" onClick={handleClear}>
           消す
+        </button>
+        <button type="button" className="pigment-clear" onClick={handleSave}>
+          模様を保存
         </button>
       </div>
       <div className="phase-switch" role="group" aria-label="時間帯の切り替え">
