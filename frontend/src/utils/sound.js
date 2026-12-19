@@ -37,7 +37,8 @@ function getAudioContext() {
       }
       audioContext = new AudioContextClass()
     }
-    if (audioContext.state === 'suspended') {
+    if (audioContext.state !== 'running') {
+      // iPhoneでは画面を動かした拍子に 'interrupted' になることがある
       audioContext.resume()
     }
     return audioContext

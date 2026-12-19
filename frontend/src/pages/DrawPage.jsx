@@ -36,6 +36,17 @@ export default function DrawPage() {
   }, [soundOn])
   const autoPlayedIdRef = useRef(null)
 
+  // おみくじ画面の間だけページ自体を固定する（上下のスクロール／バウンス防止）。
+  // 画面を離れたら外すので、履歴ページは通常どおりスクロールできる。
+  useEffect(() => {
+    document.documentElement.classList.add('fortune-locked')
+    document.body.classList.add('fortune-locked')
+    return () => {
+      document.documentElement.classList.remove('fortune-locked')
+      document.body.classList.remove('fortune-locked')
+    }
+  }, [])
+
   // 画面を離れるときは、予約した「シュッ」の音と再生中の声を取り消す
   useEffect(() => () => {
     clearTimeout(shuTimer.current)
@@ -197,8 +208,9 @@ export default function DrawPage() {
   }
 
   // トップ（占いを引く画面）は余白なしの全画面。履歴は別ページ（/history）。
+  // 画面に触れたときは効果音の仕組みだけ起こす。再生中の声は止めない。
   return (
-    <div className="fortune-fullscreen">
+    <div className="fortune-fullscreen" onPointerDown={() => prepareSound()}>
       {fortuneType === 'おみくじ' ? (
         <div className="hoshimusubi-wrap">
           <OmikujiView

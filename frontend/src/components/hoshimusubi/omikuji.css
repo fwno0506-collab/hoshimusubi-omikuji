@@ -1,7 +1,7 @@
 /* 星結び（Astra作成の見た目パーツ）を本体に組み込んだもの。背景はCodex版パララックス（scenery.js） */
 :host{display:block;color:#fff7e6;background:#070e25;font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif CJK JP","Noto Serif JP",serif;--gold:#ffdc8b}
 *{box-sizing:border-box}
-main{position:relative;isolation:isolate;height:100%;overflow:hidden;container-type:size;user-select:none;-webkit-user-select:none}
+main{position:relative;isolation:isolate;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;container-type:size;user-select:none;-webkit-user-select:none}
 button{cursor:pointer;border:0;padding:0;font:inherit;color:inherit;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid white;outline-offset:5px}
 button:disabled{cursor:default}
@@ -91,7 +91,7 @@ dialog .exit[hidden]{display:none}dialog .exit{margin-top:10px;border-color:tran
 .logo,.help span{text-shadow:0 2px 6px #0d143e}
 dialog .moment{display:grid;gap:4px;margin:12px 0 15px}
 .moment select{min-height:44px;border:1px solid #e9c48799;color:#fff2d0;background:#162445;border-radius:10px;padding:0 12px;font:16px system-ui,sans-serif;width:100%}
-dialog{max-height:90svh;overflow:auto;overscroll-behavior:contain}
+dialog{max-height:90svh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 dialog p{line-height:1.65;margin:.85em 0}
 @container (max-height: 690px){dialog{padding:18px 22px}dialog p{font-size:15px;margin:.55em 0}dialog button{margin-top:10px}}
 

@@ -2,6 +2,10 @@
 // 無ければブラウザの読み上げ機能で読む。
 // 引いた瞬間に自動再生できるよう、タップのタイミングで再生の仕組みを解錠しておく。
 let voiceAudio = null
+// 解錠（無音再生）の後処理が、あとから始まった本物の音声を止めないための目印
+let unlockToken = 0
+let currentVoiceId = null
+let speechKeepAlive = null
 
 // 無音の短い音（解錠用）
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='
@@ -19,19 +23,27 @@ function getVoiceAudio() {
 // 無音を一瞬だけ再生して、同じ再生部品をあとでmp3再生に使い回せるようにする。
 export function prepareVoicePlayback() {
   try {
+    // すでに本物の音声が鳴っているときは、何も触らない（触ると切れる）
+    if (voiceAudio && !voiceAudio.paused && !voiceAudio.ended) {
+      return
+    }
     const audio = getVoiceAudio()
+    unlockToken += 1
+    const token = unlockToken
     audio.muted = true
     audio.src = SILENT_WAV
     const played = audio.play()
     if (played) {
       played
         .then(() => {
+          // 後処理が遅れて、本物の音声が始まったあとに届いたら触らない
+          if (token !== unlockToken) return
           audio.pause()
           audio.currentTime = 0
           audio.muted = false
         })
         .catch(() => {
-          audio.muted = false
+          if (token === unlockToken) audio.muted = false
         })
     } else {
       audio.muted = false
@@ -49,8 +61,15 @@ export function prepareVoicePlayback() {
   }
 }
 
-// 再生中の音声・読み上げを止める（次を引いたとき・音をオフにしたとき）
+// 再生中の音声・読み上げを止める（次を引いたとき・音をオフにしたときだけ呼ぶ。
+// 画面に触れる／動かすだけでは呼ばないので、再生中の音声は切れない）
 export function stopVoicePlayback() {
+  unlockToken += 1
+  currentVoiceId = null
+  if (speechKeepAlive) {
+    clearInterval(speechKeepAlive)
+    speechKeepAlive = null
+  }
   try {
     if (voiceAudio) {
       voiceAudio.pause()
@@ -68,16 +87,25 @@ export function stopVoicePlayback() {
 // auto=true のときは自動再生用（失敗しても警告は出さない）。
 export function speakFortune(result, { auto = false } = {}) {
   if (result.hasVoice) {
+    const audio = getVoiceAudio()
+    // 同じ結果の音声がすでに鳴っていたら、触らずにそのまま続ける
+    if (currentVoiceId === result.id && !audio.paused && !audio.ended) {
+      return
+    }
+    unlockToken += 1
+    currentVoiceId = result.id
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel()
     }
-    const audio = getVoiceAudio()
     audio.pause()
     audio.muted = false
     // DBのvoice_mp3を返すAPIから、そのまま読み込んで再生する
     audio.src = `/api/fortunes/${result.id}/voice`
     audio.currentTime = 0
-    audio.play().catch(() => speakWithBrowser(result, auto))
+    audio.play().catch(() => {
+      if (currentVoiceId === result.id) currentVoiceId = null
+      speakWithBrowser(result, auto)
+    })
     return
   }
   speakWithBrowser(result, auto)
@@ -99,5 +127,21 @@ function speakWithBrowser(result, auto = false) {
   utterance.lang = 'ja-JP'
   utterance.rate = 0.95
   utterance.pitch = 1.15
+  // 読み上げが途中で止まってしまう端末向けに、終わるまで短く起こし続ける
+  if (speechKeepAlive) clearInterval(speechKeepAlive)
+  speechKeepAlive = setInterval(() => {
+    if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+      window.speechSynthesis.resume()
+    } else if (!window.speechSynthesis.speaking) {
+      clearInterval(speechKeepAlive)
+      speechKeepAlive = null
+    }
+  }, 5000)
+  utterance.onend = utterance.onerror = () => {
+    if (speechKeepAlive) {
+      clearInterval(speechKeepAlive)
+      speechKeepAlive = null
+    }
+  }
   window.speechSynthesis.speak(utterance)
 }

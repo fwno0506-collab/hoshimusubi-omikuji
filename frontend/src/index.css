@@ -152,10 +152,14 @@ form input, form textarea { display: block; width: 100%; padding: 10px; margin-t
 
 
 /* トップ（占いを引く画面）は余白なしの全画面。履歴は別ページ（/history） */
-.fortune-fullscreen { position: fixed; inset: 0; overflow: hidden; background: #070e25; }
+/* おみくじ画面ではページ自体を固定し、上下のスクロール／バウンスを止める。
+   履歴ページへ移るとこのクラスは外れるので、履歴は通常どおりスクロールできる。 */
+html.fortune-locked, body.fortune-locked { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body.fortune-locked { position: fixed; inset: 0; width: 100%; touch-action: none; }
+.fortune-fullscreen { position: fixed; inset: 0; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #070e25; }
 .fortune-fullscreen star-omikuji { display: block; width: 100%; height: 100%; }
 .tarot-fullscreen { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(1200px 600px at 80% -10%, #3b2f6e 0%, transparent 60%), radial-gradient(900px 500px at 10% 110%, #173a5e 0%, transparent 55%), linear-gradient(180deg, #05081a 0%, #101736 48%, #241d4e 78%, #31235c 100%); }
-.tarot-inner { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 76px 16px 24px; text-align: center; overflow-y: auto; }
+.tarot-inner { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 76px 16px 24px; text-align: center; overflow: hidden; }
 .fortune-overlay { position: absolute; top: calc(env(safe-area-inset-top) + 58px); left: 10px; right: 10px; z-index: 5; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
 .fortune-overlay button, .fortune-overlay a { pointer-events: auto; }
 .overlay-selector { margin: 0; gap: 6px; }

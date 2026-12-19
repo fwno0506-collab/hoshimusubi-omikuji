@@ -86,9 +86,14 @@ class StarOmikuji extends HTMLElement {
     const timeOfDay=find('select')
     const offset={x:0,y:0}
     const target={x:0,y:0}
+    let lastWidth=0,lastHeight=0
     const resize=()=>{
       const w=root.clientWidth,h=root.clientHeight
       if(w<1||h<1)return
+      // スマホのツールバーの出入りなど、高さだけの小さな変化では背景を作り直さない。
+      // 作り直しは重く、再生中の音声が途切れる原因になる（canvasはCSSで伸びる）。
+      if(paint&&w===lastWidth&&Math.abs(h-lastHeight)<140)return
+      lastWidth=w;lastHeight=h
       paint=createScenery(find('.scene'),w,h)
       render()
     }
@@ -143,11 +148,8 @@ class StarOmikuji extends HTMLElement {
     root.addEventListener('wheel',e=>{
       if(motion.checked&&!dialog.open)target.y=-Math.sign(e.deltaY)
     },{passive:true,signal:stop.signal})
-    let lastScroll=window.scrollY
-    window.addEventListener('scroll',()=>{
-      if(motion.checked&&!dialog.open)target.y=Math.sign(lastScroll-window.scrollY)
-      lastScroll=window.scrollY
-    },{passive:true,signal:stop.signal})
+    // ページ自体は固定してスクロールさせないので、視差は触れる／マウス／ホイールだけ。
+    // （windowのscrollで背景を動かす処理は、画面が上下に動く原因になるため外した）
     function reset(){
       root.classList.remove('result','great','draw')
       button.textContent='おみくじを引く'
