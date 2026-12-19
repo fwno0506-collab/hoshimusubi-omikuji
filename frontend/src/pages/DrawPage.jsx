@@ -6,6 +6,7 @@ import Header from '../components/Header.jsx'
 import Stars from '../components/Stars.jsx'
 import TarotCard from '../components/TarotCard.jsx'
 import Lucky from '../components/Lucky.jsx'
+import Icon from '../components/Icons.jsx'
 import { COLOR_HEX } from '../utils/colors.js'
 import OmikujiView from '../components/hoshimusubi/OmikujiView.jsx'
 import { speakFortune } from '../utils/speech.js'
@@ -165,7 +166,7 @@ export default function DrawPage() {
               className={fortuneType === type ? 'type-button selected' : 'type-button'}
               onClick={() => { setFortuneType(type); setResult(null) }}
             >
-              {type === 'おみくじ' ? '🎋 おみくじ' : '🃏 タロット'}
+              <Icon name={type === 'おみくじ' ? 'omikuji' : 'card'} /> {type}
             </button>
           ))}
         </div>
@@ -176,7 +177,7 @@ export default function DrawPage() {
             aria-pressed={soundOn}
             onClick={handleSoundToggle}
           >
-            {soundOn ? '🔊 音オン' : '🔇 音オフ'}
+            <Icon name={soundOn ? 'speaker' : 'mute'} /> {soundOn ? '音オン' : '音オフ'}
           </button>
         </div>
 
@@ -193,7 +194,7 @@ export default function DrawPage() {
             {result?.fortuneType === 'おみくじ' && (
               <div className="button-row">
                 <button type="button" className="sub-button" onClick={() => speakFortune(result)}>
-                  🔊 声で読む
+                  <Icon name="speaker" /> 声で読む
                 </button>
               </div>
             )}
@@ -210,7 +211,7 @@ export default function DrawPage() {
                 </>
               ) : (
                 <>
-                  <p className="fortune-mark">🌙</p>
+                  <p className="fortune-mark"><Icon name="moon" size={56} /></p>
                   <p>{drawing ? '星に聞いています…' : 'カードを1枚引いてね'}</p>
                 </>
               )}
@@ -222,7 +223,7 @@ export default function DrawPage() {
               </button>
               {result && (
                 <button type="button" className="sub-button" onClick={() => speakFortune(result)}>
-                  🔊 声で読む
+                  <Icon name="speaker" /> 声で読む
                 </button>
               )}
             </div>

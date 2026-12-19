@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { logout } from '../api/auth.js'
+import Icon from './Icons.jsx'
 
 // ログイン後の画面の上部に表示するヘッダー
 export default function Header({ loginId }) {
@@ -16,7 +17,7 @@ export default function Header({ loginId }) {
 
   return (
     <header className="header">
-      <Link to="/fortune" className="header-title">🌙 よるの占い部屋</Link>
+      <Link to="/fortune" className="header-title"><Icon name="moon" /> よるの占い部屋</Link>
       <nav className="header-nav">
         <Link to="/fortune">占いを引く</Link>
         <Link to="/history">履歴</Link>

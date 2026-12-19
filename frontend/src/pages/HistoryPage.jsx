@@ -4,6 +4,7 @@ import { getAuthStatus } from '../api/auth.js'
 import { deleteFortune, getHistory } from '../api/fortune.js'
 import Header from '../components/Header.jsx'
 import Stars from '../components/Stars.jsx'
+import Icon from '../components/Icons.jsx'
 
 // 履歴の1行。左へスワイプするとゴミ箱が出て、離すと確認して削除する。
 function HistoryRow({ result, onDelete }) {
@@ -37,7 +38,7 @@ function HistoryRow({ result, onDelete }) {
 
   return (
     <li className="swipe-row">
-      <div className="swipe-trash" aria-hidden="true">🗑️</div>
+      <div className="swipe-trash" aria-hidden="true"><Icon name="trash" size={26} /></div>
       <Link
         to={`/history/${result.id}`}
         className={`history-item fortune-${result.fortuneType === 'タロット' ? 'tarot' : result.fortune}`}
@@ -60,7 +61,7 @@ function HistoryRow({ result, onDelete }) {
         aria-label={`${result.fortune}の履歴を削除`}
         onClick={() => onDelete(result)}
       >
-        🗑️
+        <Icon name="trash" size={20} />
       </button>
     </li>
   )
@@ -125,7 +126,7 @@ export default function HistoryPage() {
             onChange={(event) => setKeyword(event.target.value)}
             placeholder="検索（例：吉、タロット、月）"
           />
-          <button type="submit" className="sub-button">検索</button>
+          <button type="submit" className="sub-button"><Icon name="search" /> 検索</button>
         </form>
         {errorMessage && <p className="error">{errorMessage}</p>}
         {results.length === 0 ? (

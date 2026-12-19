@@ -6,6 +6,7 @@ import Header from '../components/Header.jsx'
 import Stars from '../components/Stars.jsx'
 import TarotCard from '../components/TarotCard.jsx'
 import Lucky from '../components/Lucky.jsx'
+import Icon from '../components/Icons.jsx'
 
 // 履歴の詳細（メモの編集と削除）
 export default function DetailPage() {
@@ -85,8 +86,8 @@ export default function DetailPage() {
               </label>
               {message && <p className="message">{message}</p>}
               <div className="button-row">
-                <button type="submit" className="main-button">メモを保存</button>
-                <button type="button" className="danger-button" onClick={handleDelete}>この履歴を消す</button>
+                <button type="submit" className="main-button"><Icon name="memo" /> メモを保存</button>
+                <button type="button" className="danger-button" onClick={handleDelete}><Icon name="trash" /> この履歴を消す</button>
               </div>
             </form>
           </>

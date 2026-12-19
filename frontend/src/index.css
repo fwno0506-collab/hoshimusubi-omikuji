@@ -141,3 +141,11 @@ form input, form textarea { display: block; width: 100%; padding: 10px; margin-t
 /* 効果音のオン／オフ切り替え */
 .sound-row { margin-top: 12px; }
 .sound-button { padding: 8px 20px; font-size: 14px; }
+
+/* 細い線のSVGピクトグラム（絵文字アイコンは使わない） */
+.pictogram { display: inline-block; vertical-align: -3px; flex: none; }
+.header-title .pictogram { vertical-align: -4px; }
+.tarot-symbol { display: inline-flex; color: #ffd98a; }
+.fortune-mark { color: #ffd98a; line-height: 1; }
+.swipe-trash { color: #fff; }
+.swipe-delete-button { color: #ffb3b3; display: inline-flex; padding: 6px; }
