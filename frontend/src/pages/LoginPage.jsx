@@ -8,7 +8,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
 
-  // 画面を開いたときにログイン状態を確認し、ログイン済みならテンプレートの一覧へ移動する。
+  // 画面を開いたときにログイン状態を確認し、ログイン済みなら占いの画面へ移動する。
   // この GET の応答で、CSRF トークンの Cookie（XSRF-TOKEN）も受け取れる。
   //
   // 最後の [navigate] は「この値が変わったら、もう一度実行する」という指定。
@@ -22,7 +22,7 @@ export default function LoginPage() {
       try {
         const status = await getAuthStatus()
         if (status.loggedIn) {
-          navigate('/templates')
+          navigate('/fortune')
         }
       } catch {
         setErrorMessage('サーバーに接続できません。backend が起動しているか確認してください。')
@@ -36,7 +36,7 @@ export default function LoginPage() {
     setErrorMessage('')
     try {
       await login(loginId, password)
-      navigate('/templates')
+      navigate('/fortune')
     } catch (error) {
       if (error.status === 401) {
         setErrorMessage('ログイン ID またはパスワードが違います。')
@@ -49,9 +49,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="container">
+    <main className="container night-card">
       <h1>ログイン</h1>
-      <p className="app-name">ヒーローテンプレート部屋</p>
+      <p className="app-name">よるの占い部屋</p>
       <form onSubmit={handleSubmit}>
         <label>
           ログイン ID

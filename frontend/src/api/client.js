@@ -1,5 +1,5 @@
 // サーバー（Spring Boot）と通信するための共通処理。
-// 画面のコンポーネントからは直接 fetch を呼ばず、auth.js や heroTemplate.js を通して使う。
+// 画面のコンポーネントからは直接 fetch を呼ばず、auth.js や fortune.js を通して使う。
 
 const CSRF_COOKIE_NAME = 'XSRF-TOKEN'
 const CSRF_HEADER_NAME = 'X-XSRF-TOKEN'
@@ -55,7 +55,7 @@ export function apiPostForm(path, params = {}) {
   return post(path, 'application/x-www-form-urlencoded', new URLSearchParams(params))
 }
 
-// JSON 形式で POST する（テンプレートの登録・更新など、自分で作った API）。
+// JSON 形式で POST する（占いを引く・メモの更新など、自分で作った API）。
 // data は { title: '...', status: '...' } のようなオブジェクト
 export function apiPostJson(path, data) {
   return post(path, 'application/json', JSON.stringify(data))

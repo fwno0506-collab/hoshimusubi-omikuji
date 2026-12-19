@@ -1,0 +1,97 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { getAuthStatus } from '../api/auth.js'
+import { drawFortune } from '../api/fortune.js'
+import Header from '../components/Header.jsx'
+import Stars from '../components/Stars.jsx'
+import { speakFortune } from '../utils/speech.js'
+
+// 占いを引く画面
+export default function DrawPage() {
+  const navigate = useNavigate()
+  const [loginId, setLoginId] = useState('')
+  const [result, setResult] = useState(null)
+  const [drawing, setDrawing] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+
+  useEffect(() => {
+    async function checkLoginStatus() {
+      try {
+        const status = await getAuthStatus()
+        if (!status.loggedIn) {
+          navigate('/login')
+        } else {
+          setLoginId(status.loginId)
+        }
+      } catch {
+        setErrorMessage('サーバーに接続できません。backend が起動しているか確認してください。')
+      }
+    }
+    checkLoginStatus()
+  }, [navigate])
+
+  async function handleDraw() {
+    setErrorMessage('')
+    setDrawing(true)
+    setResult(null)
+    try {
+      const drawn = await drawFortune()
+      // カードがめくれる感じを出すため、少し待ってから結果を見せる
+      setTimeout(() => {
+        setResult(drawn)
+        setDrawing(false)
+      }, 700)
+    } catch (error) {
+      setDrawing(false)
+      if (error.status === 401) {
+        navigate('/login')
+      } else {
+        setErrorMessage(`占いを引けませんでした（${error.status ?? '通信エラー'}）。`)
+      }
+    }
+  }
+
+  return (
+    <div className="night-page">
+      <Stars />
+      <Header loginId={loginId} />
+      <main className="night-inner">
+        <h1>今日の運勢</h1>
+        <p className="lead-small">心を静かにして、ボタンを押してね。</p>
+
+        <div className={`fortune-card ${drawing ? 'flipping' : ''} ${result ? 'opened' : ''}`}>
+          {result ? (
+            <>
+              <p className="fortune-date">{result.fortuneDate}</p>
+              <p className="fortune-level">{result.fortune}</p>
+              <p className="fortune-message">{result.message}</p>
+              <p className="fortune-lucky">
+                ラッキーアイテム：{result.luckyItem}<br />
+                ラッキーカラー：{result.luckyColor}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="fortune-mark">🌙</p>
+              <p>{drawing ? '星に聞いています…' : 'まだ引いていません'}</p>
+            </>
+          )}
+        </div>
+
+        {errorMessage && <p className="error">{errorMessage}</p>}
+
+        <div className="button-row">
+          <button type="button" className="main-button" onClick={handleDraw} disabled={drawing}>
+            {result ? 'もう一度引く' : '占いを引く'}
+          </button>
+          {result && (
+            <button type="button" className="sub-button" onClick={() => speakFortune(result)}>
+              🔊 声で読む
+            </button>
+          )}
+        </div>
+        <p className="lead-small">引いた結果は履歴に保存されます。</p>
+      </main>
+    </div>
+  )
+}

@@ -8,7 +8,6 @@ export default function Header({ loginId }) {
   async function handleLogout() {
     try {
       await logout()
-      // 処理が終わったあとの画面移動は useNavigate で行う
       navigate('/login')
     } catch {
       alert('ログアウトできませんでした。もう一度お試しください。')
@@ -17,8 +16,12 @@ export default function Header({ loginId }) {
 
   return (
     <header className="header">
-      {/* 画面内のリンクは <a href> ではなく <Link to> を使う（ページ全体を読み込み直さずに切り替わる） */}
-      <Link to="/templates" className="header-title">ヒーローテンプレート部屋</Link>
+      <Link to="/fortune" className="header-title">🌙 よるの占い部屋</Link>
+      <nav className="header-nav">
+        <Link to="/fortune">占いを引く</Link>
+        <Link to="/history">履歴</Link>
+        <Link to="/guide">使い方</Link>
+      </nav>
       <span className="header-user">{loginId} さん</span>
       <button type="button" onClick={handleLogout}>ログアウト</button>
     </header>
