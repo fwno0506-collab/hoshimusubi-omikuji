@@ -20,7 +20,12 @@ function makeRandom(seed) {
 // 顔料テンプレートの完成形。
 // 生成り色の地に、マウスや指を動かすと顔料が噴霧される。
 // 見出しはHTMLの文字のまま上に重ねるので、模様が増えても文字は読める
+const PHASES = ['朝', '夕方', '夜']
+const NIGHT_COLORS = { '#4a6b3a': '#8fe388', '#2e3a5c': '#8fb4ff', '#8a5a33': '#ffb36b' }
+
 export default function PigmentPreview({ title }) {
+  const [phase, setPhase] = useState(0)
+  const phaseRef = useRef(0)
   const canvasRef = useRef(null)
   const colorRef = useRef(COLORS[0].value)
   const [color, setColor] = useState(COLORS[0].value)
@@ -114,7 +119,7 @@ export default function PigmentPreview({ title }) {
       const angle = Math.random() * Math.PI * 2
       const distance = 64 * Math.pow(Math.random(), 1.6)
       ctx.globalAlpha = 0.05 + Math.random() * 0.18
-      ctx.fillStyle = colorRef.current
+      ctx.fillStyle = phaseRef.current === 2 ? (NIGHT_COLORS[colorRef.current] || colorRef.current) : colorRef.current
       ctx.beginPath()
       ctx.arc(
         x + Math.cos(angle) * distance,
@@ -137,7 +142,7 @@ export default function PigmentPreview({ title }) {
   }
 
   return (
-    <section className="pigment-stage">
+    <section className={`pigment-stage phase-${phase}`}>
       <canvas
         ref={canvasRef}
         className="pigment-canvas"
@@ -154,7 +159,7 @@ export default function PigmentPreview({ title }) {
         </h2>
         <p className="pigment-note">
           {title}。この面はその場で塗られています。
-          マウスや指を動かすと顔料が噴霧され、押しながら動かすと濃くなります。
+          マウスや指を動かすと顔料が噴霧され、押しながら動かすと濃くなります。下のボタンで夕方・夜にすると、地が暗くなって顔料が光って見えます。
         </p>
       </div>
       <div className="pigment-controls">
@@ -172,6 +177,11 @@ export default function PigmentPreview({ title }) {
         <button type="button" className="pigment-clear" onClick={handleClear}>
           消す
         </button>
+      </div>
+      <div className="phase-switch" role="group" aria-label="時間帯の切り替え">
+        {PHASES.map((label, index) => (
+          <button key={label} type="button" className={phase === index ? 'phase-btn is-on' : 'phase-btn'} onClick={() => { setPhase(index); phaseRef.current = index }}>{label}</button>
+        ))}
       </div>
     </section>
   )

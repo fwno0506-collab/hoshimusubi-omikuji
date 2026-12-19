@@ -26,7 +26,12 @@ function makePlant(random, x) {
 // 線画の草花が、マウス（光）の方へ茎を曲げて傾く。
 // クリックすると、その場所に種が増えて新しい草花が生える。
 // 見出しはHTMLの文字のまま上に重ねる
+const PHASES = ['朝', '夕方', '夜']
+
 export default function PhototropismPreview({ title }) {
+  const [phase, setPhase] = useState(0)
+  const phaseRef = useRef(0) // 0=朝 1=夕方 2=夜。なめらかに近づける
+  const phaseTargetRef = useRef(0)
   const canvasRef = useRef(null)
   const plantsRef = useRef(null)
   const lightRef = useRef({ x: 0.82, y: 0.2 }) // 光の位置（0〜1）。最初は右上の朝日
@@ -39,10 +44,29 @@ export default function PhototropismPreview({ title }) {
     )
   }
 
+  // 自動で朝→夕方→夜→朝と進む。ボタンで手動切替もできる
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setPhase((current) => {
+        const next = (current + 1) % 3
+        phaseTargetRef.current = next
+        return next
+      })
+    }, 14000)
+    return () => clearInterval(timer)
+  }, [phase])
+
+  function choosePhase(next) {
+    setPhase(next)
+    phaseTargetRef.current = next
+  }
+
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
     const plants = plantsRef.current
+    const starRandom = makeRandom(99)
+    const stars = Array.from({ length: 110 }, () => ({ x: starRandom(), y: starRandom() * 0.62, r: 0.6 + starRandom() * 1.5, tw: starRandom() * Math.PI * 2 }))
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frameId = 0
     let width = 0
@@ -69,7 +93,8 @@ export default function PhototropismPreview({ title }) {
       const controlX = baseX + plant.lean * width * 0.03
       const controlY = groundY - stemHeight * 0.55
 
-      ctx.strokeStyle = 'rgba(74, 62, 44, 0.85)'
+      const nightness = Math.max(0, Math.min(1, phaseRef.current - 1))
+      ctx.strokeStyle = nightness > 0.5 ? 'rgba(210, 220, 235, 0.8)' : 'rgba(74, 62, 44, 0.85)'
       ctx.lineWidth = 1.4
       ctx.beginPath()
       ctx.moveTo(baseX, groundY)
@@ -127,13 +152,57 @@ export default function PhototropismPreview({ title }) {
     }
 
     function draw(time) {
-      ctx.clearRect(0, 0, width, height)
+      // 時間帯をなめらかに近づける
+      phaseRef.current += (phaseTargetRef.current - phaseRef.current) * 0.02
+      const t = phaseRef.current
+      const nightness = Math.max(0, Math.min(1, t - 1))
+      const sunsetness = Math.max(0, 1 - Math.abs(t - 1))
+      // 空の色。朝→夕方→夜
+      const sky = ctx.createLinearGradient(0, 0, 0, height)
+      const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k))
+      const top = t < 1 ? mix([247,234,210],[246,190,140], t) : mix([246,190,140],[16,24,48], t-1)
+      const bottom = t < 1 ? mix([217,186,138],[214,138,96], t) : mix([214,138,96],[30,42,66], t-1)
+      sky.addColorStop(0, `rgb(${top.join(',')})`)
+      sky.addColorStop(1, `rgb(${bottom.join(',')})`)
+      ctx.fillStyle = sky
+      ctx.fillRect(0, 0, width, height)
+      // 星。夜にだけ出る
+      if (nightness > 0.02) {
+        stars.forEach((star) => {
+          ctx.globalAlpha = nightness * (0.45 + 0.55 * Math.abs(Math.sin(time / 900 + star.tw)))
+          ctx.fillStyle = '#eef2ff'
+          ctx.beginPath(); ctx.arc(star.x * width, star.y * height, star.r, 0, Math.PI * 2); ctx.fill()
+        })
+        ctx.globalAlpha = 1
+      }
+      // 太陽は夕方に沈み、月は夜に昇る
+      const sunY = height * (0.2 + t * 0.42)
+      if (t < 1.6) {
+        const glow = ctx.createRadialGradient(width*0.82, sunY, 4, width*0.82, sunY, width*0.34)
+        glow.addColorStop(0, `rgba(255,${Math.round(214 - sunsetness*70)},130,${0.85 - nightness})`)
+        glow.addColorStop(1, 'rgba(255,205,130,0)')
+        ctx.fillStyle = glow; ctx.fillRect(0,0,width,height)
+        ctx.fillStyle = 'rgba(255,226,160,0.95)'
+        ctx.beginPath(); ctx.arc(width*0.82, sunY, 26, 0, Math.PI*2); ctx.fill()
+      }
+      if (nightness > 0.02) {
+        const moonY = height * (0.46 - nightness * 0.28)
+        ctx.globalAlpha = nightness
+        ctx.fillStyle = '#f2ecd8'
+        ctx.beginPath(); ctx.arc(width*0.82, moonY, 22, 0, Math.PI*2); ctx.fill()
+        ctx.fillStyle = `rgb(${top.join(',')})`
+        ctx.beginPath(); ctx.arc(width*0.82 + 10, moonY - 6, 18, 0, Math.PI*2); ctx.fill()
+        ctx.globalAlpha = 1
+      }
       const light = lightRef.current
       plants.forEach((plant) => {
         // 光が草花より右にあれば右へ、左にあれば左へ傾く。
         // 光に近いほど強く傾く
-        const dx = light.x - plant.x
-        const target = Math.max(-1, Math.min(1, dx * 2.4)) * (1.1 - light.y * 0.5)
+        // 夜は月明かり（右上）の方へ少しだけ傾いて休む
+        const effectiveLight = nightness > 0.5 ? { x: 0.82, y: 0.18 } : light
+        const dx = effectiveLight.x - plant.x
+        const rest = 1 - nightness * 0.55
+        const target = Math.max(-1, Math.min(1, dx * 2.4)) * (1.1 - effectiveLight.y * 0.5) * rest
         plant.lean += (target - plant.lean) * 0.045
         if (plant.grow < 1) plant.grow = Math.min(1, plant.grow + 0.012)
         drawPlant(plant, time)
@@ -170,7 +239,7 @@ export default function PhototropismPreview({ title }) {
   }
 
   return (
-    <section className="photo-stage">
+    <section className={phase === 2 ? "photo-stage is-night" : "photo-stage"}>
       <canvas
         ref={canvasRef}
         className="photo-canvas"
@@ -187,8 +256,13 @@ export default function PhototropismPreview({ title }) {
         </h2>
         <p className="photo-note">
           {title}。草花は光の方を向きます。マウスや指が光の代わりです。
-          クリックすると、その場所に種が増えます。
+          クリックすると、その場所に種が増えます。時間は朝から夕方、夜へ進み、夜は星と月が出て草花は月明かりへ傾きます。下のボタンでも切り替えられます。
         </p>
+      </div>
+      <div className="phase-switch" role="group" aria-label="時間帯の切り替え">
+        {PHASES.map((label, index) => (
+          <button key={label} type="button" className={phase === index ? 'phase-btn is-on' : 'phase-btn'} onClick={() => choosePhase(index)}>{label}</button>
+        ))}
       </div>
       <p className="photo-count">植えた数 {String(planted).padStart(2, '0')}</p>
     </section>

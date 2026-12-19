@@ -824,3 +824,22 @@ form textarea {
   color: rgba(61, 49, 34, 0.65);
   pointer-events: none;
 }
+
+/* 時間帯の切り替え（朝／夕方／夜）。両プレビュー共通 */
+.phase-switch { position:absolute; left:24px; bottom:24px; display:flex; gap:6px; padding:6px; border-radius:999px; background:rgba(20,20,24,.45); backdrop-filter:blur(6px); z-index:3; }
+.pigment-stage .phase-switch { left:auto; right:24px; }
+.phase-btn { border:0; border-radius:999px; padding:6px 14px; background:transparent; color:#f4efe2; font-size:12px; letter-spacing:.14em; cursor:pointer; }
+.phase-btn.is-on { background:#f4efe2; color:#2c2a24; }
+
+/* 草花の夜。文字を明るくする（空・星・月はキャンバスで描く） */
+.photo-stage { transition: color 1.2s ease; }
+.photo-stage.is-night { color:#e8ecf5; }
+.photo-stage.is-night .photo-eyebrow, .photo-stage.is-night .photo-note, .photo-stage.is-night .photo-count { color:rgba(232,236,245,.75); }
+
+/* 顔料の夕方・夜。地が暗くなり、模様が光って見える */
+.pigment-stage { transition: background 1.2s ease, color 1.2s ease; }
+.pigment-stage.phase-1 { background:radial-gradient(90% 70% at 50% 40%, #f2d9b8 0%, #e4bd92 70%, #cfa276 100%); }
+.pigment-stage.phase-2 { background:radial-gradient(90% 70% at 50% 40%, #232b3d 0%, #141a28 70%, #0b0f18 100%); color:#eef1f8; }
+.pigment-stage.phase-2 .pigment-canvas { filter:brightness(1.9) saturate(1.6) drop-shadow(0 0 6px rgba(143,227,136,.35)); }
+.pigment-stage.phase-2 .pigment-eyebrow, .pigment-stage.phase-2 .pigment-note { color:rgba(238,241,248,.75); }
+.pigment-stage.phase-2 .pigment-controls { background:rgba(20,26,40,.85); border-color:rgba(238,241,248,.35); }
