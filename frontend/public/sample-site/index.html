@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sample Studio. — 動きのあるヒーローテンプレートのサンプル</title>
+<meta name="description" content="スクロールで昼から夜へ変わるヒーローと、横から滑り込んで傾くカードを組み立てた、完成サンプルのホームページです。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#05070c;
+  --ground-2:#090c13;
+  --panel:#0d1119;
+  --line:rgba(233,238,246,.12);
+  --text:#e9eef6;
+  --muted:rgba(233,238,246,.62);
+  --accent:#2fd6c0;
+  --radius-card:28px;
+  --ease:cubic-bezier(0.16,1,0.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--ground)}
+html{scroll-behavior:auto}
+body{
+  background:var(--ground);
+  color:var(--text);
+  font-family:"Inter","Noto Sans JP",sans-serif;
+  letter-spacing:-0.01em;
+  line-height:1.6;
+  overflow-x:hidden;
+}
+::selection{background:var(--accent);color:#04231e}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+.mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.eyebrow{
+  font-family:"JetBrains Mono",monospace;
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--accent);
+  display:flex;align-items:center;gap:10px;
+}
+.eyebrow::before{content:"";width:26px;height:1px;background:var(--accent)}
+.wrap{width:min(1200px,100% - 48px);margin-inline:auto}
+
+/* ---------- progress + nav ---------- */
+#progress{position:fixed;top:0;left:0;height:2px;width:100%;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);z-index:60}
+header{
+  position:fixed;inset:0 0 auto 0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px clamp(20px,4vw,44px);
+  mix-blend-mode:normal;
+}
+header .brand{font-weight:800;letter-spacing:.02em;font-size:15px}
+header .brand span{color:var(--accent)}
+header nav{display:flex;gap:28px;font-size:13px;color:var(--muted)}
+header nav a:hover{color:var(--text)}
+header .clock{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;color:var(--muted)}
+@media(max-width:720px){header nav{display:none}}
+
+/* ---------- 画面に貼り付くヒーローの舞台 ---------- */
+.stage{height:340svh;position:relative}
+.stage-sticky{position:sticky;top:0;height:100svh;overflow:hidden}
+.layer{position:absolute;inset:0;will-change:transform,opacity}
+.layer img{width:100%;height:100%;object-fit:cover}
+.layer video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.layer-far{transform-origin:50% 40%}
+.layer-mist{
+  background:
+    radial-gradient(120% 60% at 50% 110%, rgba(5,7,12,.92) 30%, rgba(5,7,12,0) 70%),
+    linear-gradient(180deg, rgba(5,7,12,.35), rgba(5,7,12,0) 30%, rgba(5,7,12,0) 62%, rgba(5,7,12,.88));
+}
+.hero-copy{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:0 clamp(20px,4vw,44px) clamp(56px,9svh,96px);
+  will-change:transform,opacity;
+}
+.hero-copy h1{
+  font-family:"Noto Sans JP",sans-serif;font-weight:900;
+  font-size:clamp(40px,7.2vw,96px);line-height:1.04;letter-spacing:-0.03em;
+  max-width:12em;
+}
+.hero-copy h1 .serif{
+  font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;
+  color:var(--accent);letter-spacing:0;
+}
+.hero-copy p{margin-top:22px;max-width:34em;color:var(--muted);font-size:clamp(14px,1.4vw,17px)}
+.hero-beats{
+  position:absolute;inset:0;display:flex;align-items:center;
+  padding:0 clamp(20px,4vw,44px);
+  opacity:0;will-change:opacity,transform;pointer-events:none;
+}
+.hero-beats .big{
+  font-family:"Noto Sans JP",sans-serif;font-weight:900;
+  font-size:clamp(28px,4.4vw,58px);line-height:1.25;letter-spacing:-0.02em;max-width:16em;
+}
+.hero-beats .big em{font-style:normal;color:var(--accent)}
+.hero-readout{
+  position:absolute;right:clamp(20px,4vw,44px);bottom:clamp(56px,9svh,96px);
+  text-align:right;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.16em;color:var(--muted);
+}
+.hero-readout b{display:block;color:var(--text);font-size:13px;margin-bottom:6px}
+.scroll-hint{
+  position:absolute;left:50%;bottom:22px;transform:translateX(-50%);
+  font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.3em;color:var(--muted);
+}
+@media(max-width:720px){.hero-readout{display:none}}
+
+/* ---------- drawn route ---------- */
+.route{background:var(--ground-2);border-block:1px solid var(--line);padding:clamp(72px,10vw,130px) 0}
+.route h2,.sec-head h2{
+  font-family:"Noto Sans JP",sans-serif;font-weight:900;
+  font-size:clamp(30px,5vw,64px);line-height:1.1;letter-spacing:-0.02em;margin-top:18px;
+}
+.route-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,5vw,72px);margin-top:clamp(36px,5vw,60px);align-items:start}
+@media(max-width:860px){.route-grid{grid-template-columns:1fr}}
+.route-svg{width:100%;height:auto}
+.route-svg .track{stroke:rgba(233,238,246,.14)}
+.route-svg .draw{stroke:var(--accent)}
+.route-svg .node{fill:var(--ground-2);stroke:var(--accent)}
+.route-svg .node-core{fill:var(--accent)}
+.steps{display:flex;flex-direction:column;gap:8px}
+.step{
+  border:1px solid var(--line);border-radius:var(--radius-card);
+  padding:24px 26px;background:var(--panel);
+  opacity:.28;transform:translateY(14px);
+  transition:opacity .6s var(--ease),transform .6s var(--ease);
+}
+.step.on{opacity:1;transform:none}
+.step .no{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.18em;color:var(--accent)}
+.step h3{font-size:18px;font-weight:700;margin:8px 0 6px}
+.step p{color:var(--muted);font-size:14px}
+
+/* ---------- services ---------- */
+.services{padding:clamp(80px,11vw,150px) 0}
+.sec-head p{color:var(--muted);margin-top:16px;max-width:38em}
+.cards{
+  margin-top:clamp(40px,5vw,64px);
+  display:grid;grid-template-columns:repeat(2,1fr);gap:18px;
+}
+@media(max-width:860px){.cards{grid-template-columns:1fr}}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-card);
+  padding:0;position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+.card-media{aspect-ratio:16/8;border-bottom:1px solid var(--line);background:var(--ground-2)}
+.card-media img{width:100%;height:100%;object-fit:cover}
+.card-body{padding:26px 30px 34px}
+/* カードは画面に入ると横から滑り込む：奇数番目は左から、偶数番目は右から */
+html.js .card{opacity:0;transition:opacity .8s var(--ease),transform .8s var(--ease)}
+html.js .cards .card:nth-child(odd){transform:translateX(-56px)}
+html.js .cards .card:nth-child(even){transform:translateX(56px);transition-delay:.08s}
+html.js .cards .card.on{opacity:1;transform:none}
+.card .no{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.18em;color:var(--muted)}
+.card .en{font-weight:800;letter-spacing:.04em;font-size:15px;margin-top:14px}
+.card h3{font-size:21px;font-weight:700;margin-top:2px}
+.card p{color:var(--muted);font-size:14.5px;margin-top:10px}
+.card .dot{position:absolute;top:30px;right:30px;width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:.85}
+
+/* ---------- company ---------- */
+.company{background:var(--ground-2);border-block:1px solid var(--line);padding:clamp(72px,10vw,130px) 0}
+.company table{width:100%;border-collapse:collapse;margin-top:clamp(32px,4vw,48px);font-size:15px}
+.company th,.company td{padding:16px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.company th{width:180px;color:var(--muted);font-weight:500;font-size:13px;letter-spacing:.08em}
+@media(max-width:640px){.company th{width:110px}}
+
+/* ---------- contact / footer ---------- */
+.contact{padding:clamp(90px,12vw,170px) 0 clamp(60px,8vw,100px);text-align:left}
+.contact .giant{
+  font-weight:800;letter-spacing:-0.02em;line-height:.98;
+  font-size:clamp(38px,8.4vw,110px);margin-top:22px;
+}
+.contact .giant .serif{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;color:var(--accent)}
+.contact p{color:var(--muted);margin-top:22px;max-width:36em}
+.btn{
+  display:inline-flex;align-items:center;gap:10px;margin-top:34px;
+  background:var(--accent);color:#03211c;font-weight:600;font-size:15px;
+  padding:15px 30px;border-radius:999px;border:0;cursor:pointer;
+  transition:transform .25s var(--ease),opacity .25s var(--ease);
+}
+.btn:hover{transform:translateY(-2px)}
+footer{border-top:1px solid var(--line);padding:30px 0 110px;color:var(--muted);font-size:12.5px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px 34px;justify-content:space-between;align-items:center}
+footer a{text-decoration:underline;text-underline-offset:3px}
+footer a:hover{color:var(--text)}
+
+/* ---------- 相談ボタン（サンプル表示） ---------- */
+.chat-slot{position:fixed;right:20px;bottom:20px;z-index:70;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.chat-panel{
+  width:min(320px,calc(100vw - 40px));background:var(--panel);border:1px solid var(--line);
+  border-radius:22px;padding:20px 22px;font-size:13.5px;color:var(--muted);
+  box-shadow:0 24px 60px rgba(0,0,0,.5);
+  opacity:0;transform:translateY(10px) scale(.98);pointer-events:none;
+  transition:opacity .3s var(--ease),transform .3s var(--ease);
+}
+.chat-panel.open{opacity:1;transform:none;pointer-events:auto}
+.chat-panel b{color:var(--text);display:block;font-size:14.5px;margin-bottom:6px}
+.chat-fab{
+  display:inline-flex;align-items:center;gap:9px;
+  background:var(--text);color:#0a0e14;font-weight:600;font-size:13.5px;
+  border:0;border-radius:999px;padding:13px 22px;cursor:pointer;
+  box-shadow:0 14px 34px rgba(0,0,0,.45);
+  transition:transform .25s var(--ease);
+}
+.chat-fab:hover{transform:translateY(-2px)}
+.chat-fab .pulse{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .step,.card{transition:none}
+  /* 動きを減らす設定では滑り込みなしで、そのまま表示 */
+  html.js .cards .card{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<div id="progress" aria-hidden="true"></div>
+
+<header>
+  <a class="brand" href="#top">Sample Studio<span>.</span></a>
+  <nav>
+    <a href="#services">テンプレート</a>
+    <a href="#flow">進め方</a>
+    <a href="#company">会社情報</a>
+    <a href="#contact">完成形</a>
+  </nav>
+  <div class="clock" id="clock">--:-- JST</div>
+</header>
+
+<main id="top">
+
+  <!-- HERO: 画面に貼り付く舞台。スクロールで背景の映像が進み、
+       見出しが大きな一文へ入れ替わる。ポスター画像は読み込み前と
+       動きを減らす設定のときの表示。 -->
+  <section class="stage" id="heroStage" aria-label="イントロダクション">
+    <div class="stage-sticky">
+      <div class="layer layer-far" id="layerFar">
+        <img src="assets/hero-poster.jpg"
+             alt="坂道の上から見下ろす、海と港町" fetchpriority="high">
+        <video id="heroVideo" muted playsinline webkit-playsinline preload="auto"
+               poster="assets/hero-poster.jpg" aria-hidden="true"
+               disablepictureinpicture controlslist="nodownload noplaybackrate noremoteplayback nofullscreen">
+          <source src="assets/hero-film.webm" type="video/webm">
+          <source src="assets/hero-film.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div class="layer layer-mist" aria-hidden="true"></div>
+
+      <div class="hero-copy" id="heroCopy">
+        <div class="eyebrow">Motion Template Studio — Sample</div>
+        <h1>動きのある画面を、<br><span class="serif">template</span> に変える。</h1>
+        <p>スクロールで昼から夜へ変わるヒーローと、横から滑り込んで傾くカード。登録したテンプレートを組み立てると、こんなホームページになります。</p>
+      </div>
+
+      <div class="hero-beats" id="heroBeats" aria-hidden="true">
+        <div>
+          <div class="eyebrow">What we do</div>
+          <p class="big">背景は動きで魅せて、<em>文字</em>は、<br>文字のまま。</p>
+        </div>
+      </div>
+
+      <div class="hero-readout" aria-hidden="true">
+        <b>SAMPLE STUDIO — HERO TEMPLATE</b>
+        SCROLL <span id="readoutPct">000</span>% / SAMPLE
+      </div>
+      <div class="scroll-hint" aria-hidden="true">SCROLL</div>
+    </div>
+  </section>
+
+  <!-- FLOW: 線が描かれていく進め方 -->
+  <section class="route" id="flow">
+    <div class="wrap">
+      <div class="eyebrow">How it works</div>
+      <h2>登録から、完成形が<br>見えるまで。</h2>
+      <div class="route-grid">
+        <svg class="route-svg" viewBox="0 0 520 340" fill="none" aria-hidden="true">
+          <path class="track" d="M30 290 C 150 290, 170 90, 290 90 S 440 60, 490 50" stroke-width="2"/>
+          <path class="draw" id="routePath" d="M30 290 C 150 290, 170 90, 290 90 S 440 60, 490 50" stroke-width="2.5" stroke-linecap="round"/>
+          <circle class="node" cx="30" cy="290" r="9"/><circle class="node-core" cx="30" cy="290" r="3.5"/>
+          <circle class="node" cx="290" cy="90" r="9"/><circle class="node-core" cx="290" cy="90" r="3.5"/>
+          <circle class="node" cx="490" cy="50" r="9"/><circle class="node-core" cx="490" cy="50" r="3.5"/>
+        </svg>
+        <div class="steps">
+          <div class="step" data-step="0">
+            <div class="no">STEP 01</div>
+            <h3>テンプレートを登録</h3>
+            <p>タイトルと説明、種類と動きを選んで登録します。下書きのまま保存もできます。</p>
+          </div>
+          <div class="step" data-step="1">
+            <div class="no">STEP 02</div>
+            <h3>プレビューで確認</h3>
+            <p>登録した内容が完成形でどう見えるか、スクロールしながら動きまで確認します。</p>
+          </div>
+          <div class="step" data-step="2">
+            <div class="no">STEP 03</div>
+            <h3>組み立てて公開</h3>
+            <p>ヒーローとカードを組み合わせると、この完成サンプルのようなホームページになります。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEMPLATES: カード8枚 -->
+  <section class="services" id="services">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">Templates</div>
+        <h2>テンプレートのご案内</h2>
+        <p>ヒーローとカードのテンプレート集。どれも「動きで魅せて、文字は文字のまま」のための部品です。</p>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <figure class="card-media"><img src="assets/card-01.webp" alt="昼から夜になるヒーローの紹介ポスター：書類と歯車が光の流れにほどけていくイラスト" loading="lazy"></figure>
+          <div class="card-body">
+            <span class="dot" aria-hidden="true"></span>
+            <div class="no">01 / HERO</div>
+            <div class="en">DAY TO NIGHT</div>
+            <h3>昼から夜になるヒーロー</h3>
+            <p>スクロールに合わせて、昼の空が夕方を過ぎて夜に変わります。</p>
+          </div>
+        </article>
+        <article class="card">
+          <figure class="card-media"><img src="assets/card-02.webp" alt="動画ヒーローの紹介ポスター：等高線の地形の上に浮かぶ目の形のスキャンリングのイラスト" loading="lazy"></figure>
+          <div class="card-body">
+            <span class="dot" aria-hidden="true"></span>
+            <div class="no">02 / HERO</div>
+            <div class="en">VIDEO HERO</div>
+            <h3>動画ヒーロー</h3>
+            <p>背景の映像がスクロールで進み、見出しはHTMLの文字として読めます。</p>
+          </div>
+        </article>
+        <article class="card">
+          <figure class="card-media"><img src="assets/card-03.webp" alt="傾く3Dカードの紹介ポスター：軌道とノードに囲まれた光る球体のコアのイラスト" loading="lazy"></figure>
+          <div class="card-body">
+            <span class="dot" aria-hidden="true"></span>
+            <div class="no">03 / CARD</div>
+            <div class="en">TILT CARD</div>
+            <h3>傾く3Dカード</h3>
+            <p>画面に入ると横から滑り込み、マウスを乗せると静かに傾きます。</p>
+          </div>
+        </article>
+        <article class="card">
+          <figure class="card-media"><img src="assets/card-04.webp" alt="スクロール連動の紹介ポスター：大きな吹き出しから流れ線が伸びるイラスト" loading="lazy"></figure>
+          <div class="card-body">
+            <span class="dot" aria-hidden="true"></span>
+            <div class="no">04 / MOTION</div>
+            <div class="en">SCROLL MOTION</div>
+            <h3>スクロール連動</h3>
+            <p>スクロールの進み具合に合わせて、映像・文字・線が一緒に動きます。</p>
+          </div>
+        </article>
+        <article class="card">
+          <figure class="card-media"><img src="assets/card-05.webp" alt="文字は文字のままの紹介ポスター：砕けた破片が光を帯びて写真フレームに組み戻るイラスト" loading="lazy"></figure>
+          <div class="card-body">
+            <span class="dot" aria-hidden="true"></span>
+            <div class="no">05 / TEXT</div>
+            <div class="en">HTML TEXT</div>
+            <h3>文字は文字のまま</h3>
+            <p>見出しや説明は画像に焼き込まず、HTMLの文字として重ねます。読みやすく、直しやすい形です。</p>
+          </div>
+        </article>
+        <article class="card">
+          <figure class="card-media"><img src="assets/card-06.webp" alt="オープニングの紹介ポスター：乱れた波形が再生ボタンを通って整然と並ぶイラスト" loading="lazy"></figure>
+          <div class="card-body">
+            <span class="dot" aria-hidden="true"></span>
+            <div class="no">06 / OPENING</div>
+            <div class="en">OPENING</div>
+            <h3>オープニング</h3>
+            <p>ページを開いたときの最初の動きで、世界観を一瞬で伝えます。</p>
+          </div>
+        </article>
+        <article class="card">
+          <figure class="card-media"><img src="assets/card-07.webp" alt="プレビューの紹介ポスター：ブラウザウィンドウの中に大きな山括弧が描かれたイラスト" loading="lazy"></figure>
+          <div class="card-body">
+            <span class="dot" aria-hidden="true"></span>
+            <div class="no">07 / PREVIEW</div>
+            <div class="en">PREVIEW</div>
+            <h3>プレビュー</h3>
+            <p>登録したテンプレートの完成形を、ログインした制作者だけが確認できます。</p>
+          </div>
+        </article>
+        <article class="card">
+          <figure class="card-media"><img src="assets/card-08.webp" alt="完成サンプルの紹介ポスター：光の階段の上に浮かぶウェブページの窓のイラスト" loading="lazy"></figure>
+          <div class="card-body">
+            <span class="dot" aria-hidden="true"></span>
+            <div class="no">08 / SAMPLE</div>
+            <div class="en">SAMPLE HOME</div>
+            <h3>完成サンプル</h3>
+            <p>ヒーローとカードを組み立てた、このページそのものが完成サンプルです。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPANY -->
+  <section class="company" id="company">
+    <div class="wrap">
+      <div class="eyebrow">Company</div>
+      <h2 style="font-family:'Noto Sans JP',sans-serif;font-weight:900;font-size:clamp(30px,5vw,64px);line-height:1.1;letter-spacing:-0.02em;margin-top:18px">会社情報</h2>
+      <table>
+        <tr><th>商号</th><td>Sample Studio.</td></tr>
+        <tr><th>代表者</th><td>Sample Taro</td></tr>
+        <tr><th>所在地</th><td>サンプル住所（課題用の仮表記）</td></tr>
+        <tr><th>設立</th><td>2026年（サンプル）</td></tr>
+        <tr><th>事業内容</th><td>動きのあるヒーローテンプレートの登録・編集・プレビュー／完成サンプルホームページの制作</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="contact" id="contact">
+    <div class="wrap">
+      <div class="eyebrow">Contact</div>
+      <div class="giant">まずは、<span class="serif">preview</span> から。</div>
+      <p>テンプレートを登録したら、プレビューで完成形を確認できます。完成したヒーローの閲覧にログインは要りません。</p>
+      <a class="btn" href="#top">最初から見る →</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 Sample Studio.</div>
+    <div><a href="#services" aria-label="テンプレート一覧へ">テンプレートのご案内はこちら</a></div>
+    <div class="mono" style="letter-spacing:.14em">SAMPLE STUDIO, JAPAN</div>
+  </div>
+</footer>
+
+<!-- 相談ボタンの置き場所（サンプル表示） -->
+<div class="chat-slot">
+  <div class="chat-panel" id="chatPanel" role="dialog" aria-label="相談ボタン（サンプル）">
+    <b>これは完成サンプルです</b>
+    テンプレートを組み立てた完成形の見本です。登録や編集は、ログイン後のテンプレート部屋から行います。
+  </div>
+  <button class="chat-fab" id="chatFab" aria-expanded="false" aria-controls="chatPanel">
+    <span class="pulse" aria-hidden="true"></span>サンプルについて
+  </button>
+</div>
+
+<script>
+document.documentElement.classList.add('js');
+(function(){
+  "use strict";
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* clock readout */
+  var clock = document.getElementById('clock');
+  function tickClock(){
+    try{
+      clock.textContent = new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Tokyo'}).format(new Date()) + ' JST';
+    }catch(e){ clock.textContent = ''; }
+  }
+  tickClock(); setInterval(tickClock, 20000);
+
+  /* elements */
+  var progressBar = document.getElementById('progress');
+  var stage = document.getElementById('heroStage');
+  var layerFar = document.getElementById('layerFar');
+  var heroCopy = document.getElementById('heroCopy');
+  var heroBeats = document.getElementById('heroBeats');
+  var readoutPct = document.getElementById('readoutPct');
+  var heroVideo = document.getElementById('heroVideo');
+  var videoDur = 0, videoTime = 0, videoReady = false;
+  if(heroVideo){
+    if(reduced){
+      /* 動きを減らす設定ではポスター画像だけ表示 */
+      heroVideo.style.display = 'none';
+    } else {
+      heroVideo.addEventListener('loadedmetadata', function(){
+        if(isFinite(heroVideo.duration) && heroVideo.duration > 0){
+          videoDur = heroVideo.duration; videoReady = true;
+        }
+      });
+      heroVideo.load();
+    }
+  }
+  var routePath = document.getElementById('routePath');
+  var routeSection = document.getElementById('flow');
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  var pathLen = 0;
+  if(routePath){ pathLen = routePath.getTotalLength(); routePath.style.strokeDasharray = pathLen; routePath.style.strokeDashoffset = pathLen; }
+
+  function clamp01(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function range(p, a, b){ return clamp01((p - a) / (b - a)); }
+  function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+  function smooth(t){ return t * t * (3 - 2 * t); }
+
+  var targetScroll = window.scrollY, smoothScroll = window.scrollY;
+  function onScroll(){ targetScroll = window.scrollY; }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+
+  function frame(){
+    /* スクロールをなめらかにする */
+    if(reduced){ smoothScroll = targetScroll; }
+    else { smoothScroll += (targetScroll - smoothScroll) * 0.09; if(Math.abs(targetScroll - smoothScroll) < 0.05) smoothScroll = targetScroll; }
+
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    var pageP = max > 0 ? clamp01(smoothScroll / max) : 0;
+    progressBar.style.transform = 'scaleX(' + pageP + ')';
+
+    /* ヒーローの進み具合 */
+    var r = stage.getBoundingClientRect();
+    var stageTotal = stage.offsetHeight - window.innerHeight;
+    var hp = stageTotal > 0 ? clamp01(-r.top / stageTotal) : 0;
+
+    var zoom = 1 + 0.22 * easeOutCubic(range(hp, 0, 1));
+    var drift = -30 * range(hp, 0, 1);
+    layerFar.style.transform = 'scale(' + zoom + ') translateY(' + drift + 'px)';
+
+    var copyOut = range(hp, 0.05, 0.45);
+    heroCopy.style.opacity = String(1 - copyOut);
+    heroCopy.style.transform = 'translateY(' + (-46 * easeOutCubic(copyOut)) + 'px)';
+
+    var beatsIn = range(hp, 0.5, 0.72);
+    var beatsOut = range(hp, 0.9, 1);
+    heroBeats.style.opacity = String(smooth(beatsIn) * (1 - beatsOut));
+    heroBeats.style.transform = 'translateY(' + (26 * (1 - easeOutCubic(beatsIn))) + 'px)';
+    readoutPct.textContent = ('00' + Math.round(hp * 100)).slice(-3);
+
+    /* スクロールで背景映像を進める */
+    if(heroVideo && videoReady){
+      var vTarget = hp * videoDur * 0.999;
+      videoTime += (vTarget - videoTime) * 0.14;
+      if(Math.abs(vTarget - videoTime) < 0.002) videoTime = vTarget;
+      if(Math.abs(heroVideo.currentTime - videoTime) > 0.03){
+        try{ heroVideo.currentTime = videoTime; }catch(e){}
+      }
+    }
+
+    /* 線を描く進め方 */
+    if(routePath){
+      var rr = routeSection.getBoundingClientRect();
+      var rp = clamp01((window.innerHeight * 0.85 - rr.top) / (rr.height * 0.9));
+      routePath.style.strokeDashoffset = String(pathLen * (1 - easeOutCubic(rp)));
+      steps.forEach(function(step, i){
+        if(rp > 0.18 + i * 0.26) step.classList.add('on'); else step.classList.remove('on');
+      });
+    }
+    /* カードの滑り込み判定（位置の確認） */
+    for(var ci = 0; ci < cards.length; ci++){
+      if(cards[ci].classList.contains('on')) continue;
+      var cr = cards[ci].getBoundingClientRect();
+      if(cr.top < window.innerHeight * 0.92 && cr.bottom > 0) cards[ci].classList.add('on');
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* カードの滑り込み判定（もう一つの経路） */
+  var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); } });
+  }, {threshold: 0.12}) : null;
+  cards.forEach(function(card){
+    if(io) io.observe(card); else card.classList.add('on');
+  });
+
+  /* 相談ボタンの開閉 */
+  var fab = document.getElementById('chatFab');
+  var panel = document.getElementById('chatPanel');
+  fab.addEventListener('click', function(){
+    var open = panel.classList.toggle('open');
+    fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+})();
+</script>
+</body>
+</html>
