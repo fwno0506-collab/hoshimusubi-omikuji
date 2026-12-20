@@ -1,8 +1,11 @@
 import {useLayoutEffect, useRef, useState} from 'react'
 import './opening.js'
-import {notifyOpeningFinished} from '../../utils/bgm.js'
+import {notifyOpeningFinished, startBgmFromGesture} from '../../utils/bgm.js'
 
 // アプリを開いた最初にオープニングPVを流し、終わったら画面を表示する。
+// オープニングPVは消音で始まるが、それは映像だけの消音でBGMとは別。
+// オープニング画面のどこかをタップ／クリックした瞬間にBGMを開始する
+// （スキップや音声オンボタンでも同じ。おみくじ画面まで待たない）。
 export default function OpeningGate({children}) {
   const host = useRef(null)
   const [showContent, setShowLogin] = useState(false)
@@ -20,5 +23,14 @@ export default function OpeningGate({children}) {
       player.remove()
     }
   }, [])
-  return <><div ref={host} />{showContent ? children : null}</>
+  return (
+    <>
+      <div
+        ref={host}
+        onPointerDownCapture={() => startBgmFromGesture()}
+        onClickCapture={() => startBgmFromGesture()}
+      />
+      {showContent ? children : null}
+    </>
+  )
 }

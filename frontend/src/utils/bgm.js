@@ -72,11 +72,15 @@ function fadeVolumeTo(target, durationMs) {
 
 // BGMが音を出して鳴っているか
 function isBgmAudible() {
-  return Boolean(bgmAudio) && !bgmAudio.paused && !bgmAudio.muted
+  return Boolean(bgmAudio) && !bgmAudio.paused && !bgmAudio.muted && bgmAudio.volume > 0
 }
 
 // 再生を始める共通の処理。成功したら true、止められたら false。
-function playBgm() {
+// force=true（タップ／クリックの瞬間）のときは、開いた瞬間の
+// 自動再生試行がまだ終わっていなくても、それを再利用せず
+// その場で新しく再生を呼ぶ。古い試行は自動再生制限で止められるため、
+// 再利用するとタップしても鳴らないことがある。
+function playBgm(force = false) {
   if (!loadSoundOn()) {
     return Promise.resolve(false)
   }
@@ -89,21 +93,26 @@ function playBgm() {
       audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
       return Promise.resolve(true)
     }
-    if (playPromise) {
+    if (playPromise && !force) {
       return playPromise
     }
     cancelFade()
     audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
-    playPromise = audio.play()
+    const attempt = audio.play()
       .then(() => {
-        playPromise = null
+        if (playPromise === attempt) {
+          playPromise = null
+        }
         return true
       })
       .catch(() => {
         // 自動再生が止められても占いは止めない（次のタップでまた試す）
-        playPromise = null
+        if (playPromise === attempt) {
+          playPromise = null
+        }
         return false
       })
+    playPromise = attempt
     return playPromise
   } catch {
     // BGMで失敗しても占いは止めない
@@ -117,6 +126,12 @@ function playBgm() {
 // すでに鳴っていたら何もしないので、画面を移っても切れない。
 export function startBgm() {
   return playBgm()
+}
+
+// タップ／クリックの瞬間に呼ぶ。開いた瞬間の自動再生試行を再利用せず、
+// その操作の効いているうちに新しく再生を始める。
+export function startBgmFromGesture() {
+  return playBgm(true)
 }
 
 // オープニングPVが終わった（スキップ含む）瞬間に呼ぶ。
@@ -148,13 +163,10 @@ export function initBgm() {
       removeListeners()
       return
     }
-    // 開いた瞬間の再生試行がまだ終わっていない場合、その試行は
-    // 自動再生制限で止められることがある。そのときはこの操作の
-    // 直後にもう一度試し、最初のタップで確実に開始する。
-    startBgm().then(async (started) => {
-      if (!started && !isBgmAudible()) {
-        await startBgm()
-      }
+    // 操作の効いているこの瞬間に、新しく再生を呼ぶ。
+    // 開いた瞬間の自動再生試行を再利用しないことが大事
+    // （古い試行は自動再生制限で止められ、タップしても鳴らない）。
+    startBgmFromGesture().then(() => {
       // 音を出して鳴り始めたときだけ見張りをやめる。
       // 止められたときは、次のタップでもう一度試す。
       if (isBgmAudible()) {
@@ -165,11 +177,15 @@ export function initBgm() {
   const removeListeners = () => {
     window.removeEventListener('pointerdown', onTouch, true)
     window.removeEventListener('touchstart', onTouch, true)
+    window.removeEventListener('click', onTouch, true)
     window.removeEventListener('keydown', onTouch, true)
   }
-  // capture で受けると、オープニングのスキップ等のタップでも拾える
+  // capture で画面全体を受けると、オープニング（全画面の重なり）の
+  // どこをタップしても、スキップや音声オンボタンでも拾える。
+  // オープニングPVの消音は映像だけのもので、BGMには影響しない。
   window.addEventListener('pointerdown', onTouch, true)
   window.addEventListener('touchstart', onTouch, true)
+  window.addEventListener('click', onTouch, true)
   window.addEventListener('keydown', onTouch, true)
 }
 
