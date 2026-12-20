@@ -6,8 +6,9 @@ import Stars from '../Stars.jsx'
 
 // アプリを開いた最初は「タップして始める」入口を出す。
 // ブラウザの自動再生制限で、クリックなしにBGMの音は出せないため、
-// 入口のクリック判定でBGMを通常音量で即開始し、それから
-// オープニングPVを流す。PVが終わったら画面を表示する。
+// 入口のクリック判定は音の解錠だけに使い、オープニングPVの間は
+// BGMを流さない。PVが終わった瞬間にBGMが通常音量で即始まり、
+// 画面を表示する。
 export default function OpeningGate({children}) {
   const host = useRef(null)
   const begun = useRef(false)
@@ -15,7 +16,8 @@ export default function OpeningGate({children}) {
   const [showContent, setShowLogin] = useState(false)
 
   // 入口をタップ／クリック／キーで押した瞬間に1回だけ呼ばれる。
-  // この操作の効いているうちにBGMを開始し、オープニングを始める。
+  // この操作の効いているうちに音を解錠し、オープニングを始める。
+  // BGM自体はオープニングが終わった瞬間に流し始める。
   const begin = () => {
     if (begun.current) return
     begun.current = true
@@ -59,7 +61,7 @@ export default function OpeningGate({children}) {
             <Icon name="sparkle" size={18} />
             タップして始める
           </span>
-          <span className="entry-note">タップすると音楽とオープニングが始まります</span>
+          <span className="entry-note">タップするとオープニングが始まります</span>
         </span>
       </button>
     )

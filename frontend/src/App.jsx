@@ -10,7 +10,7 @@ import DetailPage from './pages/DetailPage.jsx'
 // App.jsx には「どの URL でどの画面を表示するか」だけを書く
 export default function App() {
   return (
-    // 開いた最初は入口「タップして始める」。クリックでBGMが始まり、8秒のオープニングPVが流れて画面へ進む（スキップ可）
+    // 開いた最初は入口「タップして始める」。クリックは音の解錠だけに使い、8秒のオープニングPVが終わった瞬間にBGMが始まって画面へ進む（スキップ可）
     <OpeningGate>
       <Routes>
         {/* 紹介トップと使い方は、見るだけなのでログイン不要 */}

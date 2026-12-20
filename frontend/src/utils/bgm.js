@@ -1,6 +1,7 @@
 // BGM（自作曲「Sacred Divination」）を小さな音量でループ再生する道具。
 // ブラウザの自動再生制限でクリックなしに音は出せないため、
-// 開いた最初の入口「タップして始める」のクリック判定で、
+// 開いた最初の入口「タップして始める」のクリック判定は音の解錠だけに使い、
+// オープニングPVの間は流さない。PVが終わった瞬間（スキップ含む）に
 // 通常音量で即開始する（開始時のフェイドインはしない）。
 // 音の設定（オン／オフ）は効果音と同じものを使う。
 // 占いの声が始まったらBGMを滑らかにフェイドアウトし、
@@ -24,6 +25,9 @@ const FADE_IN_MS = 1800
 
 let bgmAudio = null
 let voicePlaying = false
+// オープニングPVが終わるまではBGMを音を出して流さない。
+// 入口のクリックでは消音のまま再生を始めて解錠だけしておく。
+let openingFinished = false
 let fadeFrame = null
 // 再生開始を試している最中の約束（Promise）。二重に呼ばないためのもの
 let playPromise = null
@@ -76,12 +80,36 @@ function isBgmAudible() {
   return Boolean(bgmAudio) && !bgmAudio.paused && !bgmAudio.muted && bgmAudio.volume > 0
 }
 
+// 入口／オープニング中の操作で呼ぶ解錠。消音のまま再生を始めておき、
+// オープニングが終わった瞬間に先頭から音を出せるようにする。
+// オープニングの間は音を出さない。
+function unlockBgm() {
+  if (!loadSoundOn()) {
+    return Promise.resolve(false)
+  }
+  try {
+    const audio = getBgmAudio()
+    audio.muted = true
+    audio.volume = NORMAL_VOLUME
+    if (!audio.paused) {
+      return Promise.resolve(true)
+    }
+    return audio.play().then(() => true).catch(() => false)
+  } catch {
+    return Promise.resolve(false)
+  }
+}
+
 // 再生を始める共通の処理。成功したら true、止められたら false。
 // force=true（入口のクリックなど、操作の瞬間）のときは、
 // 前の再生試行がまだ終わっていなくても、それを再利用せず
 // その場で新しく再生を呼ぶ。古い試行は自動再生制限で止められるため、
 // 再利用するとタップしても鳴らないことがある。
 function playBgm(force = false) {
+  if (!openingFinished) {
+    // オープニングが終わるまでは音を出さない。操作の瞬間だけ解錠する
+    return force ? unlockBgm() : Promise.resolve(false)
+  }
   if (!loadSoundOn()) {
     return Promise.resolve(false)
   }
@@ -89,6 +117,11 @@ function playBgm(force = false) {
     const audio = getBgmAudio()
     audio.muted = false
     if (!audio.paused) {
+      if (audio.muted) {
+        // 解錠用の消音再生だったので、先頭に戻して音を出す
+        try { audio.currentTime = 0 } catch { /* 先頭に戻せなくても音は出す */ }
+      }
+      audio.muted = false
       // すでに流れている。音量だけ通常（声の間は3割）にそろえる
       cancelFade()
       audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
@@ -129,24 +162,25 @@ export function startBgm() {
   return playBgm()
 }
 
-// タップ／クリックの瞬間に呼ぶ。開いた瞬間の自動再生試行を再利用せず、
-// その操作の効いているうちに新しく再生を始める。
+// タップ／クリックの瞬間に呼ぶ。オープニングが終わるまでは解錠だけし、
+// 終わった後はその操作の効いているうちに新しく再生を始める。
 export function startBgmFromGesture() {
   return playBgm(true)
 }
 
 // オープニングPVが終わった（スキップ含む）瞬間に呼ぶ。
-// BGMは入口のクリックで開始済みなので、ここでは念のため開始を試すだけ
-// （すでに鳴っていればそのまま続く）。
+// ここで初めてBGMを通常音量で即流し始める（フェイドインはしない）。
 export function notifyOpeningFinished() {
-  return startBgm()
+  openingFinished = true
+  return playBgm(true)
 }
 
 let bgmInitialized = false
 
-// アプリを開いたらすぐ呼ぶ。BGMの開始は入口「タップして始める」の
-// クリック判定で行う。ここでは念のため、最初のタップ／クリック／
-// キー入力でも即開始できるよう見張りだけ用意する。
+// アプリを開いたらすぐ呼ぶ。入口「タップして始める」のクリック判定は
+// 解錠だけに使い、BGMはオープニングが終わった瞬間に開始する。
+// ここでは念のため、タップ／クリック／キー入力で解錠・開始できるよう
+// 見張りだけ用意する。
 // BGMが音を出して鳴り始めたら、見張りをやめる。
 export function initBgm() {
   if (bgmInitialized) {

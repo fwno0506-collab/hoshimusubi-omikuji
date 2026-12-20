@@ -172,7 +172,7 @@ body.fortune-locked { position: fixed; inset: 0; width: 100%; touch-action: none
   .overlay-selector .type-button, .overlay-button { padding: 6px 10px; font-size: 13px; }
 }
 
-/* 入口（タップして始める）。クリック判定でBGMとオープニングを開始する */
+/* 入口（タップして始める）。クリック判定は音の解錠だけに使い、オープニング終了時にBGMを開始する */
 .entry-gate { position: fixed; inset: 0; z-index: 990; display: grid; place-items: center; width: 100%; height: 100dvh; margin: 0; padding: 24px; border: none; cursor: pointer; color: #f3efff; font: inherit; text-align: center; overflow: hidden; background: radial-gradient(1200px 600px at 80% -10%, #3b2f6e 0%, transparent 60%), radial-gradient(900px 500px at 10% 110%, #173a5e 0%, transparent 55%), linear-gradient(180deg, #05081a 0%, #101736 48%, #241d4e 78%, #31235c 100%); }
 .entry-gate:focus-visible { outline: 2px solid #ffd98a; outline-offset: -6px; }
 .entry-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: page-fade .55s ease-out both; }

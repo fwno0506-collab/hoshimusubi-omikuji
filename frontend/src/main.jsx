@@ -5,7 +5,7 @@ import './index.css'
 import App from './App.jsx'
 import { initBgm } from './utils/bgm.js'
 
-// BGMは入口「タップして始める」のクリック判定で開始する（ここでは見張りだけ用意）
+// 入口「タップして始める」のクリック判定は音の解錠だけに使い、BGMはオープニング終了時に開始する（ここでは見張りだけ用意）
 initBgm()
 
 createRoot(document.getElementById('root')).render(
