@@ -1,7 +1,8 @@
 // BGM（自作曲「Sacred Divination」）を小さな音量でループ再生する道具。
 // ブラウザの自動再生制限でクリックなしに音は出せないため、
 // 開いた最初の入口「タップして始める」のクリック判定は音の解錠だけに使い、
-// オープニングPVの間は流さない。PVが終わった瞬間（スキップ含む）に
+// オープニングPVの間は流さない。解錠のための消音再生では曲が進んでしまうため、
+// PVが終わった瞬間（スキップ含む）に曲を頭（0秒）へ戻し、
 // 通常音量で即開始する（開始時のフェイドインはしない）。
 // 音の設定（オン／オフ）は効果音と同じものを使う。
 // 占いの声が始まったらBGMを滑らかにフェイドアウトし、
@@ -100,12 +101,50 @@ function unlockBgm() {
   }
 }
 
+// オープニングが終わった瞬間に、曲を頭（0秒）へ戻して音を出す。
+// 解錠のための消音再生ではオープニングの間に曲が進んでしまうため、
+// そのまま消音を外すと途中から聞こえてしまう。
+// 先頭へ戻るのが終わってから消音を外し、途中の音が一瞬でも出ないようにする。
+function restartBgmFromHead(audio) {
+  cancelFade()
+  audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
+  if (audio.paused) {
+    // 止まっている場合は、先頭へ戻してから再生を始める
+    try { audio.currentTime = 0 } catch { /* 先頭に戻せなくても再生は試す */ }
+    audio.muted = false
+    return audio.play().then(() => true).catch(() => false)
+  }
+  // 消音のまま再生中。先頭へ戻り終わってから消音を外す。
+  // 戻るのが遅いブラウザでも止まらないよう、少し待ったらそのまま音を出す。
+  audio.muted = true
+  return new Promise((resolve) => {
+    let done = false
+    const unmute = () => {
+      if (done) return
+      done = true
+      audio.removeEventListener('seeked', unmute)
+      audio.muted = false
+      resolve(true)
+    }
+    audio.addEventListener('seeked', unmute)
+    try {
+      audio.currentTime = 0
+    } catch {
+      unmute()
+      return
+    }
+    setTimeout(unmute, 300)
+  })
+}
+
 // 再生を始める共通の処理。成功したら true、止められたら false。
 // force=true（入口のクリックなど、操作の瞬間）のときは、
 // 前の再生試行がまだ終わっていなくても、それを再利用せず
 // その場で新しく再生を呼ぶ。古い試行は自動再生制限で止められるため、
 // 再利用するとタップしても鳴らないことがある。
-function playBgm(force = false) {
+// restartFromHead=true（オープニング終了の瞬間）のときは、
+// 解錠用の消音再生で進んだ分を頭（0秒）へ戻してから音を出す。
+function playBgm(force = false, restartFromHead = false) {
   if (!openingFinished) {
     // オープニングが終わるまでは音を出さない。操作の瞬間だけ解錠する
     return force ? unlockBgm() : Promise.resolve(false)
@@ -115,13 +154,11 @@ function playBgm(force = false) {
   }
   try {
     const audio = getBgmAudio()
+    if (restartFromHead) {
+      return restartBgmFromHead(audio)
+    }
     audio.muted = false
     if (!audio.paused) {
-      if (audio.muted) {
-        // 解錠用の消音再生だったので、先頭に戻して音を出す
-        try { audio.currentTime = 0 } catch { /* 先頭に戻せなくても音は出す */ }
-      }
-      audio.muted = false
       // すでに流れている。音量だけ通常（声の間は3割）にそろえる
       cancelFade()
       audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
@@ -169,10 +206,13 @@ export function startBgmFromGesture() {
 }
 
 // オープニングPVが終わった（スキップ含む）瞬間に呼ぶ。
+// 解錠用の消音再生で進んだ分を頭（0秒）へ戻し、
 // ここで初めてBGMを通常音量で即流し始める（フェイドインはしない）。
 export function notifyOpeningFinished() {
+  const firstFinish = !openingFinished
   openingFinished = true
-  return playBgm(true)
+  // 2回目以降に呼ばれても、流れている曲を頭へ戻さない
+  return playBgm(true, firstFinish)
 }
 
 let bgmInitialized = false
