@@ -9,7 +9,7 @@ export default function TopPage() {
       <Stars />
       <div className="night-inner">
         <p className="eyebrow">FORTUNE ROOM</p>
-        <h1 className="big-title">よるの占い部屋</h1>
+        <h1 className="big-title">星結びおみくじ</h1>
         <p className="lead">
           おみくじとタロット、2つの占いが引けます。<br />ボタンを押すと、今日の運勢と一言メッセージ、<br />
           ラッキーアイテムとラッキーカラーが出てきます。

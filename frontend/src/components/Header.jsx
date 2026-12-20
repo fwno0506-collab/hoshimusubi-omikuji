@@ -17,7 +17,7 @@ export default function Header({ loginId }) {
 
   return (
     <header className="header">
-      <Link to="/fortune" className="header-title"><Icon name="moon" /> よるの占い部屋</Link>
+      <Link to="/fortune" className="header-title"><Icon name="moon" /> 星結びおみくじ</Link>
       <nav className="header-nav">
         <Link to="/fortune">占いを引く</Link>
         <Link to="/history">履歴</Link>

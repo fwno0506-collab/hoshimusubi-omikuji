@@ -12,7 +12,7 @@
 	<artifactId>uranai-room</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>uranai-room</name>
-	<description>よるの占い部屋（ポートフォリオ課題）</description>
+	<description>星結びおみくじ（ポートフォリオ課題）</description>
 	<licenses>
 		<license>
 			<name>MIT-0</name>

@@ -51,7 +51,7 @@ export default function LoginPage() {
   return (
     <main className="container night-card">
       <h1>ログイン</h1>
-      <p className="app-name">よるの占い部屋</p>
+      <p className="app-name">星結びおみくじ</p>
       <form onSubmit={handleSubmit}>
         <label>
           ログイン ID
