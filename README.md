@@ -10,6 +10,7 @@
 - 履歴の詳細でメモの編集と削除ができます（更新・削除）。一覧では左スワイプでゴミ箱へ捨てることもできます
 - 引いた瞬間に、データベースに保存された音声（事前に録音した部品をつないだmp3）が自動で再生されます。「声で読む」ボタンで聞き直しもできます
 - 紹介トップと使い方は、ログインなしで見られます
+- 2027年最強運ランキング（/ranking）もログインなしで見られます。星座・干支・血液型を選ぶと、データベース（ranking_2027テーブル、全576件）から順位が返ってきます
 
 ## 背景
 
@@ -63,7 +64,7 @@
 
 ## ER図
 
-会員（member）1人が、占い結果（fortune_result）をたくさん持ちます（1対多）。
+会員（member）1人が、占い結果（fortune_result）をたくさん持ちます（1対多）。2027年最強運ランキング（ranking_2027）は会員とは関係のない、見るだけのテーブルです（12星座 × 12干支 × 4血液型 = 576件）。起動時にCSVファイル（ranking2027.csv）から投入されます。
 
 ![ER図](docs/images/er-diagram.png)
 
@@ -91,6 +92,12 @@ erDiagram
         varchar memo
         datetime created_at
         bigint member_id FK
+    }
+    ranking_2027 {
+        int rank_no PK
+        varchar zodiac
+        varchar eto
+        varchar blood
     }
 ```
 
@@ -150,19 +157,35 @@ http://localhost:5173 を開くと紹介トップが出ます。「ログイン�
 
 パスワードなどの秘密の値はコードに書かず、Renderの画面で環境変数として入れます。
 
+## API一覧
+
+| メソッド | URL | 内容 | ログイン |
+| --- | --- | --- | --- |
+| GET | /api/auth/status | ログイン状態の確認 | 不要 |
+| POST | /api/login | ログイン | 不要 |
+| POST | /api/logout | ログアウト | 必要 |
+| GET | /api/ranking?zodiac=乙女座&eto=亥&blood=O | 2027年最強運ランキングの順位 | 不要 |
+| GET | /api/fortunes | 履歴一覧・検索（?keyword=吉） | 必要 |
+| GET | /api/fortunes/{id} | 履歴詳細 | 必要 |
+| GET | /api/fortunes/{id}/voice | 保存済みの読み上げ音声（mp3） | 必要 |
+| POST | /api/fortunes/prepare | 次のおみくじと音声を先に用意 | 必要 |
+| POST | /api/fortunes/draw | おみくじを引いて保存 | 必要 |
+| POST | /api/fortunes/{id}/update | メモの更新 | 必要 |
+| POST | /api/fortunes/{id}/delete | 履歴の削除 | 必要 |
+
 ## フォルダ構成
 
 ```text
 backend/src/main/java/com/example/mypage/
 ├── config/       設定（セキュリティ、初期会員の作成）
-├── controller/   API の入り口（ログイン状態の確認、占いの API）
+├── controller/   API の入り口（ログイン状態の確認、占いの API、ランキングの API）
 ├── service/      業務の処理（占いを引く、履歴の検索・削除）
 ├── repository/   DB の読み書き
-├── entity/       テーブルに対応するクラス（Member、FortuneResult）
+├── entity/       テーブルに対応するクラス（Member、FortuneResult、Ranking2027）
 └── dto/          画面とやり取りするデータの形
 
 frontend/src/
-├── pages/        画面（トップ、使い方、ログイン、占い、履歴、詳細）
+├── pages/        画面（トップ、使い方、ランキング、ログイン、占い、履歴、詳細）
 ├── components/   部品（ヘッダー、星空）
 ├── api/          サーバーとの通信
 └── utils/        読み上げなどの小さな道具
