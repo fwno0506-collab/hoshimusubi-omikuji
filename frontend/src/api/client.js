@@ -27,10 +27,30 @@ async function handleResponse(response) {
   return text ? JSON.parse(text) : null
 }
 
-// GET リクエスト（データの取得）。GET には CSRF トークンは要らない
+// GET リクエスト（データの取得）。GET には CSRF トークンは要らない。
+// 公開先（Render無料枠）は眠りから起きる間や再起動の直後に
+// 接続できない・502/503/504 が返ることがあるので、少し待って何度か試し直す。
+// 試し直さないと、履歴が保存されていても「履歴がありません」と表示されてしまう。
 export async function apiGet(path) {
-  const response = await fetch(path)
-  return handleResponse(response)
+  let lastError = null
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    try {
+      const response = await fetch(path)
+      if ([502, 503, 504].includes(response.status) && attempt < 5) {
+        await new Promise((resolve) => setTimeout(resolve, 3000))
+        continue
+      }
+      return await handleResponse(response)
+    } catch (error) {
+      // 401や404など、サーバーが答えたエラーは試し直しても変わらないのでそのまま返す
+      if (error.status) {
+        throw error
+      }
+      lastError = error
+      await new Promise((resolve) => setTimeout(resolve, 3000))
+    }
+  }
+  throw lastError ?? new Error('サーバーに接続できませんでした')
 }
 
 // POST リクエストの共通処理。CSRF トークンと Content-Type（送るデータの形式）をヘッダーに付けて送る。

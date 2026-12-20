@@ -74,6 +74,8 @@ export default function HistoryPage() {
   const [results, setResults] = useState([])
   const [keyword, setKeyword] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
+  // 読み込みが終わるまでは「履歴がありません」と出さない（保存済みでも空に見えてしまうため）
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     async function load() {
@@ -86,7 +88,9 @@ export default function HistoryPage() {
         setLoginId(status.loginId)
         setResults(await getHistory(''))
       } catch {
-        setErrorMessage('履歴を読み込めませんでした。backend が起動しているか確認してください。')
+        setErrorMessage('履歴を読み込めませんでした。少し待ってから再読み込みしてください。')
+      } finally {
+        setLoading(false)
       }
     }
     load()
@@ -129,7 +133,9 @@ export default function HistoryPage() {
           <button type="submit" className="sub-button"><Icon name="search" /> 検索</button>
         </form>
         {errorMessage && <p className="error">{errorMessage}</p>}
-        {results.length === 0 ? (
+        {loading ? (
+          <p>履歴を読み込んでいます…</p>
+        ) : results.length === 0 ? (
           <p>まだ履歴がありません。<Link to="/fortune">占いを引く</Link>から始めてね。</p>
         ) : (
           <ul className="history-list">
