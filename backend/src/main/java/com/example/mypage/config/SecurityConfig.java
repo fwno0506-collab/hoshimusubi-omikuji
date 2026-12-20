@@ -27,8 +27,8 @@ public class SecurityConfig {
                 // ログイン前に表示する必要があるので許可する。守るのはAPI（/api/...）だけ。
                 // /error を許可しないと、未ログイン時の CSRF エラー（403）が 401 に置き換わってしまう
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/status", "/error",
-                                "/", "/index.html", "/guide", "/login", "/fortune",
+                        .requestMatchers("/api/auth/status", "/api/ranking", "/error",
+                                "/", "/index.html", "/guide", "/login", "/fortune", "/ranking",
                                 "/history", "/history/*", "/assets/**", "/favicon.ico")
                         .permitAll()
                         .anyRequest().authenticated())

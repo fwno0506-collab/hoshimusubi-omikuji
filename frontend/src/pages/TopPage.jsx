@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import Stars from '../components/Stars.jsx'
 import Lucky from '../components/Lucky.jsx'
+import Icon from '../components/Icons.jsx'
 
 // ログインなしで見られる紹介トップ
 export default function TopPage() {
@@ -24,6 +25,16 @@ export default function TopPage() {
           <Link className="main-button" to="/login">ログインして占う</Link>
           <Link className="sub-button" to="/guide">使い方を見る</Link>
         </div>
+        <p className="ranking-link-row">
+          <a
+            className="ranking-link"
+            href="https://muse.ai/s/2027nian-zui-qiang-yun-rankingu-xjxt6xm0zxrxe6kn/s9Neff_X-ic2E3oscTP-tBlw1N5yt6F1xLjnq8Ztfq4"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon name="crown" size={16} /> 2027年最強運ランキングを見る
+          </a>
+        </p>
       </div>
     </main>
   )

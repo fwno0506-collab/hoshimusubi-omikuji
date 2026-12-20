@@ -128,6 +128,11 @@ form input, form textarea { display: block; width: 100%; padding: 10px; margin-t
 /* 細い線のSVGピクトグラム（絵文字アイコンは使わない） */
 .pictogram { display: inline-block; vertical-align: -3px; flex: none; }
 .header-title .pictogram { vertical-align: -4px; }
+
+/* 紹介トップから2027年最強運ランキングへの小さなリンク */
+.ranking-link-row { margin-top: 22px; }
+.ranking-link { color: #ffd98a; font-size: 15px; text-decoration: none; border-bottom: 1px solid rgba(255, 217, 138, 0.45); padding-bottom: 2px; transition: color .18s ease, border-color .18s ease; }
+.ranking-link:hover { color: #ffe9b8; border-bottom-color: rgba(255, 217, 138, 0.9); }
 .fortune-mark { color: #ffd98a; line-height: 1; }
 .swipe-trash { color: #fff; }
 .swipe-delete-button { color: #ffb3b3; display: inline-flex; padding: 6px; }
