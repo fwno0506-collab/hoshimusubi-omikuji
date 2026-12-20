@@ -27,6 +27,9 @@ template.innerHTML = `
     <div class="halo"></div>
     <article class="panel" aria-live="polite" aria-atomic="true">
       <i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i>
+      <button class="panel-close" type="button" aria-label="結果カードを閉じる">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
       <h2 class="rank"></h2>
       <p class="message"></p>
       <div class="rule"><i></i></div>
@@ -157,6 +160,14 @@ class StarOmikuji extends HTMLElement {
       burst=-10
       render()
     }
+    // 結果カードを閉じて筒の画面に戻る（閉じるボタン・自動で閉じるの両方から使う）
+    function closeResult(){
+      if(!root.classList.contains('result'))return
+      reset()
+      host.onClose?.()
+    }
+    this.closeResult=closeResult
+    find('.panel-close').onclick=closeResult
     function show(data){
       const rank=find('.rank')
       rank.replaceChildren()

@@ -9,6 +9,8 @@ let voiceAudio = null
 let unlockToken = 0
 let currentVoiceId = null
 let speechKeepAlive = null
+// 声の開始・終了の合図が、古い再生のものと混ざらないための目印
+let voiceCallbackToken = 0
 
 // 無音の短い音（解錠用）
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='
@@ -68,6 +70,7 @@ export function prepareVoicePlayback() {
 // 画面に触れる／動かすだけでは呼ばないので、再生中の音声は切れない）
 export function stopVoicePlayback() {
   unlockToken += 1
+  voiceCallbackToken += 1
   currentVoiceId = null
   fadeBgmForVoice(false)
   if (speechKeepAlive) {
@@ -89,21 +92,41 @@ export function stopVoicePlayback() {
 
 // 保存済みmp3をDBから読み込んで再生する。無ければブラウザ読み上げ。
 // auto=true のときは自動再生用（失敗しても警告は出さない）。
-export function speakFortune(result, { auto = false } = {}) {
+// onStart / onEnd は声が始まった／終わった合図（結果カードを自動で閉じる判定に使う）。
+export function speakFortune(result, { auto = false, onStart, onEnd } = {}) {
+  voiceCallbackToken += 1
+  const token = voiceCallbackToken
+  let ended = false
+  const notifyEnd = () => {
+    if (ended || token !== voiceCallbackToken) return
+    ended = true
+    onEnd?.()
+  }
+  const notifyStart = () => {
+    if (token === voiceCallbackToken) onStart?.()
+  }
   if (result.hasVoice) {
     const audio = getVoiceAudio()
     // 同じ結果の音声がすでに鳴っていたら、触らずにそのまま続ける
     if (currentVoiceId === result.id && !audio.paused && !audio.ended) {
+      notifyStart()
+      audio.onended = () => {
+        if (currentVoiceId === result.id) fadeBgmForVoice(false)
+        notifyEnd()
+      }
       return
     }
     unlockToken += 1
     currentVoiceId = result.id
     fadeBgmForVoice(true)
+    audio.onplaying = notifyStart
     audio.onended = () => {
       if (currentVoiceId === result.id) fadeBgmForVoice(false)
+      notifyEnd()
     }
     audio.onerror = () => {
       if (currentVoiceId === result.id) fadeBgmForVoice(false)
+      notifyEnd()
     }
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel()
@@ -115,18 +138,19 @@ export function speakFortune(result, { auto = false } = {}) {
     audio.currentTime = 0
     audio.play().catch(() => {
       if (currentVoiceId === result.id) currentVoiceId = null
-      speakWithBrowser(result, auto)
+      speakWithBrowser(result, auto, notifyStart, notifyEnd)
     })
     return
   }
-  speakWithBrowser(result, auto)
+  speakWithBrowser(result, auto, notifyStart, notifyEnd)
 }
 
-function speakWithBrowser(result, auto = false) {
+function speakWithBrowser(result, auto = false, onStart, onEnd) {
   if (!('speechSynthesis' in window)) {
     if (!auto) {
       alert('このブラウザは読み上げに対応していません。')
     }
+    onEnd?.()
     return
   }
   window.speechSynthesis.cancel()
@@ -149,8 +173,10 @@ function speakWithBrowser(result, auto = false) {
       speechKeepAlive = null
     }
   }, 5000)
+  utterance.onstart = () => onStart?.()
   utterance.onend = utterance.onerror = () => {
     fadeBgmForVoice(false)
+    onEnd?.()
     if (speechKeepAlive) {
       clearInterval(speechKeepAlive)
       speechKeepAlive = null

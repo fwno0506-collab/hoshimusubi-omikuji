@@ -30,6 +30,10 @@ export default function DrawPage() {
   const [soundOn, setSoundOn] = useState(loadSoundOn)
   const shuTimer = useRef(null)
   const resultIdRef = useRef(null)
+  // 結果カードを自動で閉じるための予約と、声の状態（鳴っていない／再生中／終わった）
+  const autoCloseTimer = useRef(null)
+  const voiceStateRef = useRef('none')
+  const omikujiRef = useRef(null)
   // 自動再生の判定に使う最新の設定と、すでに自動再生した結果のid
   const soundOnRef = useRef(soundOn)
   useEffect(() => {
@@ -51,6 +55,7 @@ export default function DrawPage() {
   // 画面を離れるときは、予約した「シュッ」の音と再生中の声を取り消す
   useEffect(() => () => {
     clearTimeout(shuTimer.current)
+    clearTimeout(autoCloseTimer.current)
     stopVoicePlayback()
   }, [])
 
@@ -83,6 +88,42 @@ export default function DrawPage() {
     checkLoginStatus()
   }, [navigate])
 
+  // 結果カードを閉じて筒の画面に戻る（履歴の保存はそのまま）。
+  // 閉じたら声も止め、次に引ける状態に戻る。
+  const handleOmikujiClose = useCallback(() => {
+    clearTimeout(autoCloseTimer.current)
+    resultIdRef.current = null
+    voiceStateRef.current = 'none'
+    stopVoicePlayback()
+    setResult(null)
+  }, [])
+
+  // 一定時間後に結果カードを自動で閉じる予約（声が終わって数秒後など）
+  const scheduleAutoClose = useCallback((delay) => {
+    clearTimeout(autoCloseTimer.current)
+    autoCloseTimer.current = setTimeout(() => {
+      omikujiRef.current?.closeResult?.()
+    }, delay)
+  }, [])
+
+  // 声を再生し、始まったら自動で閉じる予約を取り消し、
+  // 終わったら数秒後にカードを閉じて筒に戻る（おみくじだけ）。
+  const playVoice = useCallback((drawn, auto) => {
+    speakFortune(drawn, {
+      auto,
+      onStart: () => {
+        if (resultIdRef.current !== drawn.id) return
+        voiceStateRef.current = 'playing'
+        clearTimeout(autoCloseTimer.current)
+      },
+      onEnd: () => {
+        if (resultIdRef.current !== drawn.id) return
+        voiceStateRef.current = 'ended'
+        if (drawn.fortuneType === 'おみくじ') scheduleAutoClose(4000)
+      },
+    })
+  }, [scheduleAutoClose])
+
   // 引いた瞬間に、DBに保存されたまいの声mp3を読み込んで自動再生する。
   // 音声は裏で変換されるので、できあがるまで短く待ってから取得して鳴らす。
   // 次におみくじを引いたら、その新しい結果の保存済み音声が鳴る。
@@ -93,7 +134,7 @@ export default function DrawPage() {
     if (drawn.hasVoice) {
       if (soundOnRef.current && autoPlayedIdRef.current !== id) {
         autoPlayedIdRef.current = id
-        speakFortune(drawn, { auto: true })
+        playVoice(drawn, true)
       }
       return
     }
@@ -109,7 +150,7 @@ export default function DrawPage() {
           if (soundOnRef.current && autoPlayedIdRef.current !== id) {
             autoPlayedIdRef.current = id
             // DBのvoice_mp3をAPIから読み込んで、そのまま自動再生する
-            speakFortune(updated, { auto: true })
+            playVoice(updated, true)
           }
           return
         }
@@ -117,7 +158,7 @@ export default function DrawPage() {
           // エンジンが無いときは待たずにブラウザ読み上げで自動再生する
           if (soundOnRef.current && autoPlayedIdRef.current !== id) {
             autoPlayedIdRef.current = id
-            speakFortune(updated, { auto: true })
+            playVoice(updated, true)
           }
           return
         }
@@ -128,9 +169,9 @@ export default function DrawPage() {
     // 長く待っても音声ができなければ、ブラウザ読み上げで自動再生する
     if (resultIdRef.current === id && soundOnRef.current && autoPlayedIdRef.current !== id) {
       autoPlayedIdRef.current = id
-      speakFortune(drawn, { auto: true })
+      playVoice(drawn, true)
     }
-  }, [])
+  }, [playVoice])
 
   // 星結びの筒から呼ばれる抽選。結果はサーバーで決まって履歴に1件保存される。
   // 文字（運勢・一言・ラッキーアイテム・ラッキーカラー）は本体の結果をそのまま渡す。
@@ -138,6 +179,8 @@ export default function DrawPage() {
     try {
       const drawn = await drawFortune('おみくじ')
       resultIdRef.current = drawn.id
+      voiceStateRef.current = 'none'
+      clearTimeout(autoCloseTimer.current)
       setResult(drawn)
       waitForVoiceAndAutoPlay(drawn)
       return {
@@ -177,7 +220,12 @@ export default function DrawPage() {
     if (data.rank === '大吉') {
       playDaikichiSound()
     }
-  }, [])
+    // 声が鳴らない場合（音オフ等）は、表示から一定時間で閉じて筒に戻る。
+    // 声が再生中なら、終わって数秒後の予約（playVoice側）に任せる。
+    if (voiceStateRef.current !== 'playing') {
+      scheduleAutoClose(12000)
+    }
+  }, [scheduleAutoClose])
 
   // 抽選に失敗したら、予約したシュッを取り消す
   const handleOmikujiDrawError = useCallback(() => {
@@ -196,6 +244,8 @@ export default function DrawPage() {
     try {
       const drawn = await drawFortune('タロット')
       resultIdRef.current = drawn.id
+      voiceStateRef.current = 'none'
+      clearTimeout(autoCloseTimer.current)
       waitForVoiceAndAutoPlay(drawn)
       setTimeout(() => {
         setResult(drawn)
@@ -220,10 +270,12 @@ export default function DrawPage() {
       {fortuneType === 'おみくじ' ? (
         <div className="hoshimusubi-wrap">
           <OmikujiView
+            ref={omikujiRef}
             drawFortune={handleOmikujiDraw}
             onDrawStart={handleOmikujiDrawStart}
             onShow={handleOmikujiShow}
             onDrawError={handleOmikujiDrawError}
+            onClose={handleOmikujiClose}
           />
         </div>
       ) : (
@@ -263,7 +315,7 @@ export default function DrawPage() {
               key={type}
               type="button"
               className={fortuneType === type ? 'type-button selected' : 'type-button'}
-              onClick={() => { setFortuneType(type); setResult(null) }}
+              onClick={() => { clearTimeout(autoCloseTimer.current); setFortuneType(type); setResult(null) }}
             >
               <Icon name={type === 'おみくじ' ? 'omikuji' : 'card'} /> {type}
             </button>
@@ -271,7 +323,7 @@ export default function DrawPage() {
         </div>
         <div className="overlay-actions">
           {result && (
-            <button type="button" className="sub-button overlay-button" onClick={() => speakFortune(result)}>
+            <button type="button" className="sub-button overlay-button" onClick={() => playVoice(result, false)}>
               <Icon name="speaker" /> 声で読む
             </button>
           )}

@@ -97,3 +97,7 @@ dialog p{line-height:1.65;margin:.85em 0}
 @container (max-height: 690px){dialog{padding:18px 22px}dialog p{font-size:15px;margin:.55em 0}dialog button{margin-top:10px}}
 
 .orbit,.trail{mix-blend-mode:screen}
+
+.panel-close{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid #f6c97a;background:#101e42d9;color:#ffda83;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;padding:0}
+.panel-close svg{width:22px;height:22px}
+.panel-close:hover{background:#f6c97a22}
