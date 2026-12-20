@@ -12,6 +12,10 @@ const BGM_URL = new URL('../assets/bgm-sacred-divination.mp3', import.meta.url).
 // （声は聞き取りやすく、BGMがうっすら残る形）
 const NORMAL_VOLUME = 0.16
 const VOICE_VOLUME = NORMAL_VOLUME * 0.3
+// 曲自体の冒頭約12秒は静かな導入部（実測で平均-25dB前後、12秒から-15dB前後）で、
+// そのまま流すとフェイドインのように聞こえる。音がはっきり入る12秒地点から再生し、
+// ループで戻るときも同じ地点から流す。
+const START_OFFSET_SECONDS = 12
 // 声の間のフェイドにかける時間（ミリ秒）。急に変わらないよう、ゆっくり滑らかに変える
 const FADE_OUT_MS = 1400
 const FADE_IN_MS = 1800
@@ -27,9 +31,16 @@ let unlockPromise = null
 function getBgmAudio() {
   if (!bgmAudio) {
     bgmAudio = new Audio(BGM_URL)
-    bgmAudio.loop = true
+    // ループは手動（終わったら静かな導入部を飛ばして12秒地点へ戻る）
+    bgmAudio.loop = false
     bgmAudio.preload = 'auto'
     bgmAudio.volume = NORMAL_VOLUME
+    bgmAudio.addEventListener('ended', () => {
+      bgmAudio.currentTime = START_OFFSET_SECONDS
+      if (loadSoundOn()) {
+        bgmAudio.play().catch(() => {})
+      }
+    })
   }
   return bgmAudio
 }
@@ -86,6 +97,9 @@ export function startBgm() {
     cancelFade()
     audio.muted = false
     audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
+    if (audio.currentTime < START_OFFSET_SECONDS) {
+      audio.currentTime = START_OFFSET_SECONDS
+    }
     return audio.play()
       .then(() => true)
       .catch(() => {
@@ -118,7 +132,7 @@ function unlockBgm() {
     unlockPromise = audio.play()
       .then(() => {
         audio.pause()
-        audio.currentTime = 0
+        audio.currentTime = START_OFFSET_SECONDS
         audio.muted = false
         unlockPromise = null
         if (openingFinished) {
