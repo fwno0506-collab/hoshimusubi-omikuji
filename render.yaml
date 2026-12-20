@@ -1,0 +1,24 @@
+# Render（無料の置き場）へ公開するための設定。
+# Renderの画面で「Blueprint」としてこのリポジトリを選ぶと、この内容で作られる。
+# 秘密の値（sync: false）はコードに書かず、Renderの画面で本人が入れる。
+services:
+  - type: web
+    name: hoshimusubi-omikuji
+    runtime: docker
+    plan: free
+    # 15分アクセスがないと眠り、次のアクセスで約1分待って起きる（無料枠の仕様）
+    healthCheckPath: /api/auth/status
+    envVars:
+      # DB接続先。TiDB Cloud Starter（MySQL互換・無料枠）の接続文字列を
+      # jdbc:mysql://ホスト:4000/DB名?sslMode=VERIFY_IDENTITY の形で入れる
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # 先生がログインするテストアカウント（test / hoshi1234）
+      - key: INITIAL_MEMBER_LOGIN_ID
+        value: test
+      - key: INITIAL_MEMBER_PASSWORD
+        sync: false

@@ -22,10 +22,15 @@ public class SecurityConfig {
                 //   3. サーバーが Cookie とヘッダーの値を照らし合わせ、違えば 403 で拒否する
                 .csrf(csrf -> csrf.spa())
 
-                // ログイン状態の確認と、エラー時の応答（/error）は誰でも見られる。それ以外はログインが必要。
+                // ログイン状態の確認と、エラー時の応答（/error）は誰でも見られる。
+                // Reactの画面そのもの（入口・紹介・使い方・ログイン画面と部品ファイル）も
+                // ログイン前に表示する必要があるので許可する。守るのはAPI（/api/...）だけ。
                 // /error を許可しないと、未ログイン時の CSRF エラー（403）が 401 に置き換わってしまう
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/status", "/error").permitAll()
+                        .requestMatchers("/api/auth/status", "/error",
+                                "/", "/index.html", "/guide", "/login", "/fortune",
+                                "/history", "/history/*", "/assets/**", "/favicon.ico")
+                        .permitAll()
                         .anyRequest().authenticated())
 
                 // ログイン：POST /api/login に loginId と password を送る。

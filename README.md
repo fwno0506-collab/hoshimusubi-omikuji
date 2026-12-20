@@ -125,6 +125,25 @@ npm run dev
 
 http://localhost:5173 を開くと紹介トップが出ます。「ログインして占う」から、`.env` で決めた ID とパスワードでログインしてください。
 
+## 公開URL（先生がリンクを開くだけで触れる形）
+
+無料の置き場2つに置きます。どちらもクレジットカードなしで始められます。
+
+- **アプリ本体：Render（無料Webサービス）** … `Dockerfile` でReactをビルドしてSpring Bootの中に入れ、画面もAPIも同じURLで配信します。置き場の設定は `render.yaml` に書いてあります。無料枠は15分アクセスがないと眠り、次のアクセスで約1分待って起きます。
+- **データベース：TiDB Cloud Starter（MySQL互換・無料枠）** … MySQL前提のコードのまま使えます（接続先を環境変数で差し替えるだけ）。
+
+手順は次のとおりです。
+
+1. TiDB Cloudで無料のStarterインスタンスを作り、接続情報（ホスト・ポート4000・ユーザー名・パスワード）を受け取る
+2. RenderでこのGitHubリポジトリをBlueprintとして選び、環境変数を入れる
+   - `SPRING_DATASOURCE_URL` … `jdbc:mysql://（ホスト）:4000/（DB名）?sslMode=VERIFY_IDENTITY`
+   - `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` … TiDBの接続情報
+   - `INITIAL_MEMBER_LOGIN_ID` … `test`（`render.yaml` に記載済み）
+   - `INITIAL_MEMBER_PASSWORD` … テストアカウントのパスワード
+3. デプロイが終わると `https://hoshimusubi-omikuji.onrender.com` のようなURLが出るので、テストアカウントでログインしておみくじが引けることを確認する
+
+パスワードなどの秘密の値はコードに書かず、Renderの画面で環境変数として入れます。
+
 ## フォルダ構成
 
 ```text

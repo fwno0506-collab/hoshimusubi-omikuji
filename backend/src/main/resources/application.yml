@@ -1,3 +1,7 @@
+server:
+  # ローカルでは8080番。公開先（Render）では環境変数PORTの番号で待ち受ける
+  port: ${PORT:8080}
+
 spring:
   application:
     name: uranai-room
@@ -11,7 +15,9 @@ spring:
       - optional:file:.env[.properties]
       - optional:file:../.env[.properties]
   datasource:
-    # ${...} の部分は .env の値に置き換わります。
+    # ${...} の部分は .env の値に置き換わります（ローカル用）。
+    # 公開先では環境変数 SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD が
+    # この値を上書きするので、コードを変えずに公開先のDBへつながります。
     url: jdbc:mysql://localhost:3306/${MYSQL_DATABASE}
     username: ${MYSQL_USER}
     password: ${MYSQL_PASSWORD}

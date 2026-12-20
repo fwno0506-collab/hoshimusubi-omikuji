@@ -1,0 +1,7 @@
+# Dockerイメージに入れないもの（秘密の値・ビルド結果・依存パッケージ）
+.env
+.git
+frontend/node_modules
+frontend/dist
+backend/target
+docs
