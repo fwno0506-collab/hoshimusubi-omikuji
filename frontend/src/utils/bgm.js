@@ -29,7 +29,11 @@ let voicePlaying = false
 // オープニングPVが終わるまではBGMを音を出して流さない。
 // 入口のクリックでは消音のまま再生を始めて解錠だけしておく。
 let openingFinished = false
-let fadeFrame = null
+let fadeTimer = null
+// iPhoneでは audio.volume をプログラムから変えられない（本体の音量ボタンだけ）ため、
+// 音量の調整は Web Audio の GainNode 経由で行う。これならiPhoneでもフェイドが効く。
+let audioContext = null
+let gainNode = null
 // 再生開始を試している最中の約束（Promise）。二重に呼ばないためのもの
 let playPromise = null
 
@@ -43,10 +47,65 @@ function getBgmAudio() {
   return bgmAudio
 }
 
+// GainNodeを用意する（1回だけ）。用意できたら音量はGainNode側で調整し、
+// audio.volume は1に固定する。用意できない環境では audio.volume で調整する。
+function ensureGainNode(audio) {
+  if (gainNode) {
+    return true
+  }
+  try {
+    const ContextClass = window.AudioContext || window.webkitAudioContext
+    if (!ContextClass) return false
+    audioContext = new ContextClass()
+    const source = audioContext.createMediaElementSource(audio)
+    gainNode = audioContext.createGain()
+    gainNode.gain.value = audio.volume
+    source.connect(gainNode)
+    gainNode.connect(audioContext.destination)
+    audio.volume = 1
+    return true
+  } catch {
+    audioContext = null
+    gainNode = null
+    return false
+  }
+}
+
+// AudioContextはタップ等の操作の中で起こす必要があるため、
+// 再生を試すたび・フェイドのたびに起こしておく。
+function resumeAudioContext() {
+  if (audioContext && audioContext.state === 'suspended') {
+    audioContext.resume().catch(() => {})
+  }
+}
+
+function currentVolume(audio) {
+  return gainNode ? gainNode.gain.value : audio.volume
+}
+
+// 音量をその場で変える（フェイドなし）。進行中のフェイドは止める。
+function setVolumeNow(audio, volume) {
+  cancelFade()
+  if (gainNode && audioContext) {
+    const now = audioContext.currentTime
+    gainNode.gain.cancelScheduledValues(now)
+    gainNode.gain.setValueAtTime(volume, now)
+  } else {
+    audio.volume = volume
+  }
+}
+
 function cancelFade() {
-  if (fadeFrame !== null) {
-    cancelAnimationFrame(fadeFrame)
-    fadeFrame = null
+  if (fadeTimer !== null) {
+    clearInterval(fadeTimer)
+    fadeTimer = null
+  }
+  if (gainNode && audioContext) {
+    // 予約済みの音量変化を取り消し、今の音量で止める
+    const now = audioContext.currentTime
+    const held = gainNode.gain.value
+    gainNode.gain.cancelScheduledValues(now)
+    gainNode.gain.setValueAtTime(held, now)
   }
 }
 
@@ -54,31 +113,37 @@ function cancelFade() {
 // 途中で別のフェイドが始まったら、前のフェイドは止めて今の音量から続ける。
 function fadeVolumeTo(target, durationMs) {
   const audio = getBgmAudio()
+  ensureGainNode(audio)
+  resumeAudioContext()
   cancelFade()
-  const startVolume = audio.volume
+  const startVolume = currentVolume(audio)
   if (startVolume === target) {
     return
   }
+  if (gainNode && audioContext) {
+    // GainNodeの予約で滑らかに変える（iPhoneでも効く）
+    const now = audioContext.currentTime
+    gainNode.gain.setValueAtTime(startVolume, now)
+    gainNode.gain.linearRampToValueAtTime(target, now + durationMs / 1000)
+    return
+  }
+  // GainNodeが使えない環境向けの予備。requestAnimationFrameは
+  // 画面の描画が止まると進まなくなるため、タイマーで進める。
   const startTime = performance.now()
-  const step = (now) => {
-    // 0から1までの進み具合
-    const progress = Math.min((now - startTime) / durationMs, 1)
-    // 最初と最後がゆっくりになる滑らかな変化（コサインのカーブ）
+  fadeTimer = setInterval(() => {
+    const progress = Math.min((performance.now() - startTime) / durationMs, 1)
     const eased = (1 - Math.cos(progress * Math.PI)) / 2
     audio.volume = startVolume + (target - startVolume) * eased
-    if (progress < 1) {
-      fadeFrame = requestAnimationFrame(step)
-    } else {
+    if (progress >= 1) {
       audio.volume = target
-      fadeFrame = null
+      cancelFade()
     }
-  }
-  fadeFrame = requestAnimationFrame(step)
+  }, 50)
 }
 
 // BGMが音を出して鳴っているか
 function isBgmAudible() {
-  return Boolean(bgmAudio) && !bgmAudio.paused && !bgmAudio.muted && bgmAudio.volume > 0
+  return Boolean(bgmAudio) && !bgmAudio.paused && !bgmAudio.muted && currentVolume(bgmAudio) > 0
 }
 
 // 入口／オープニング中の操作で呼ぶ解錠。消音のまま再生を始めておき、
@@ -90,8 +155,10 @@ function unlockBgm() {
   }
   try {
     const audio = getBgmAudio()
+    ensureGainNode(audio)
+    resumeAudioContext()
     audio.muted = true
-    audio.volume = NORMAL_VOLUME
+    setVolumeNow(audio, NORMAL_VOLUME)
     if (!audio.paused) {
       return Promise.resolve(true)
     }
@@ -106,8 +173,9 @@ function unlockBgm() {
 // そのまま消音を外すと途中から聞こえてしまう。
 // 先頭へ戻るのが終わってから消音を外し、途中の音が一瞬でも出ないようにする。
 function restartBgmFromHead(audio) {
-  cancelFade()
-  audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
+  ensureGainNode(audio)
+  resumeAudioContext()
+  setVolumeNow(audio, voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME)
   if (audio.paused) {
     // 止まっている場合は、先頭へ戻してから再生を始める
     try { audio.currentTime = 0 } catch { /* 先頭に戻せなくても再生は試す */ }
@@ -158,17 +226,18 @@ function playBgm(force = false, restartFromHead = false) {
       return restartBgmFromHead(audio)
     }
     audio.muted = false
+    ensureGainNode(audio)
+    resumeAudioContext()
     if (!audio.paused) {
-      // すでに流れている。音量だけ通常（声の間は6割）にそろえる
-      cancelFade()
-      audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
+      // すでに流れている。画面に触れるたびにここへ来るため、
+      // 音量には触らない（触ると進行中のフェイドが止まって
+      // 音量が急に戻ってしまう）。
       return Promise.resolve(true)
     }
     if (playPromise && !force) {
       return playPromise
     }
-    cancelFade()
-    audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
+    setVolumeNow(audio, voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME)
     const attempt = audio.play()
       .then(() => {
         if (playPromise === attempt) {
