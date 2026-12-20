@@ -5,7 +5,7 @@ import './index.css'
 import App from './App.jsx'
 import { initBgm } from './utils/bgm.js'
 
-// BGMは開いたらすぐ再生を試みる（曲の先読みもここで始める）
+// BGMは曲を先読みし、オープニングが終わった瞬間に通常音量で即流す
 initBgm()
 
 createRoot(document.getElementById('root')).render(

@@ -1,6 +1,7 @@
 // BGM（自作曲「Sacred Divination」）を小さな音量でループ再生する道具。
-// 開いたらすぐ再生を試みる。ブラウザの自動再生制限で止められた場合は、
-// 最初のタップ（オープニングのスキップ等を含む）で即開始する。
+// オープニングPVが終わった瞬間に、通常音量で即流れ始める（開始時の
+// フェイドインはしない）。ブラウザの自動再生制限に止められないよう、
+// オープニング中のタップ／キー入力では無音で解錠だけしておく。
 // 音の設定（オン／オフ）は効果音と同じものを使う。
 // 占いの声が始まったらBGMを滑らかにフェイドアウトし、
 // 声が終わったらフェイドインで元の音量に戻す。
@@ -11,14 +12,17 @@ const BGM_URL = new URL('../assets/bgm-sacred-divination.mp3', import.meta.url).
 // （声は聞き取りやすく、BGMがうっすら残る形）
 const NORMAL_VOLUME = 0.16
 const VOICE_VOLUME = NORMAL_VOLUME * 0.3
-// フェイドにかける時間（ミリ秒）。急に変わらないよう、ゆっくり滑らかに変える
+// 声の間のフェイドにかける時間（ミリ秒）。急に変わらないよう、ゆっくり滑らかに変える
 const FADE_OUT_MS = 1400
 const FADE_IN_MS = 1800
-const START_FADE_IN_MS = 900
 
 let bgmAudio = null
 let voicePlaying = false
 let fadeFrame = null
+// オープニングPVが終わるまではBGMを鳴らさない
+let openingFinished = false
+// オープニング中のタップで無音解錠している最中の約束（Promise）
+let unlockPromise = null
 
 function getBgmAudio() {
   if (!bgmAudio) {
@@ -64,25 +68,26 @@ function fadeVolumeTo(target, durationMs) {
 }
 
 // BGMを鳴らし始める。音がオフなら何もしない。
-// タップのタイミングで呼ぶと、自動再生制限に止められにくい。
+// 開始時のフェイドインはせず、通常音量（声の間は3割）で即鳴らす。
 // すでに鳴っていたら何もしないので、画面を移っても切れない。
-// 鳴り始めも急にならないよう、無音からフェイドインする。
 export function startBgm() {
   if (!loadSoundOn()) {
     return Promise.resolve(false)
   }
   try {
     const audio = getBgmAudio()
-    if (!audio.paused) {
+    if (!audio.paused && !audio.muted) {
       return Promise.resolve(true)
     }
-    audio.volume = 0
+    if (unlockPromise) {
+      // 無音解錠が終わり次第、解錠側が鳴らし始める
+      return unlockPromise
+    }
+    cancelFade()
+    audio.muted = false
+    audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
     return audio.play()
-      .then(() => {
-        // 声が鳴っている間は元の3割まで。そうでなければ通常の音量までフェイドインする
-        fadeVolumeTo(voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME, START_FADE_IN_MS)
-        return true
-      })
+      .then(() => true)
       .catch(() => {
         // 自動再生が止められても占いは止めない（次のタップでまた試す）
         return false
@@ -93,10 +98,56 @@ export function startBgm() {
   }
 }
 
+// オープニング中のタップ／キー入力で、無音のまま一度だけ再生して
+// ブラウザの自動再生制限を解錠しておく。音は出さず、曲の頭に戻す。
+// 解錠が終わる前にオープニングが終わっていたら、そのまま鳴らし始める。
+function unlockBgm() {
+  if (!loadSoundOn()) {
+    return Promise.resolve(false)
+  }
+  try {
+    const audio = getBgmAudio()
+    if (!audio.paused) {
+      return Promise.resolve(true)
+    }
+    if (unlockPromise) {
+      return unlockPromise
+    }
+    audio.muted = true
+    audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
+    unlockPromise = audio.play()
+      .then(() => {
+        audio.pause()
+        audio.currentTime = 0
+        audio.muted = false
+        unlockPromise = null
+        if (openingFinished) {
+          return startBgm()
+        }
+        return true
+      })
+      .catch(() => {
+        audio.muted = false
+        unlockPromise = null
+        return false
+      })
+    return unlockPromise
+  } catch {
+    return Promise.resolve(false)
+  }
+}
+
+// オープニングPVが終わった（スキップ含む）瞬間に呼ぶ。
+// BGMを通常音量で即流れ始める。
+export function notifyOpeningFinished() {
+  openingFinished = true
+  return startBgm()
+}
+
 let bgmInitialized = false
 
-// アプリを開いたらすぐ呼ぶ。曲を先読みして即再生を試み、
-// 自動再生が止められたら最初のタップ／キー入力で即開始する。
+// アプリを開いたらすぐ呼ぶ。曲を先読みしておき、最初のタップ／キー入力で
+// 解錠する（オープニング中は無音解錠だけ、終わった後は即開始）。
 export function initBgm() {
   if (bgmInitialized) {
     return
@@ -108,20 +159,20 @@ export function initBgm() {
   } catch {
     // 先読みできなくても占いは止めない
   }
-  startBgm()
-  const startOnFirstTouch = () => {
-    startBgm().then((started) => {
-      if (started) {
-        window.removeEventListener('pointerdown', startOnFirstTouch, true)
-        window.removeEventListener('touchstart', startOnFirstTouch, true)
-        window.removeEventListener('keydown', startOnFirstTouch, true)
+  const onFirstTouch = () => {
+    const attempt = openingFinished ? startBgm() : unlockBgm()
+    attempt.then((done) => {
+      if (done) {
+        window.removeEventListener('pointerdown', onFirstTouch, true)
+        window.removeEventListener('touchstart', onFirstTouch, true)
+        window.removeEventListener('keydown', onFirstTouch, true)
       }
     })
   }
   // capture で受けると、オープニングのスキップ等のタップでも拾える
-  window.addEventListener('pointerdown', startOnFirstTouch, true)
-  window.addEventListener('touchstart', startOnFirstTouch, true)
-  window.addEventListener('keydown', startOnFirstTouch, true)
+  window.addEventListener('pointerdown', onFirstTouch, true)
+  window.addEventListener('touchstart', onFirstTouch, true)
+  window.addEventListener('keydown', onFirstTouch, true)
 }
 
 // BGMを止める（音をオフにしたときだけ呼ぶ）
