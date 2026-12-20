@@ -10,15 +10,17 @@ import DetailPage from './pages/DetailPage.jsx'
 // App.jsx には「どの URL でどの画面を表示するか」だけを書く
 export default function App() {
   return (
-    <Routes>
-      {/* 紹介トップと使い方は、見るだけなのでログイン不要 */}
-      <Route path="/" element={<TopPage />} />
-      <Route path="/guide" element={<GuidePage />} />
-      {/* ログイン画面の前に8秒のオープニングPV（スキップ可） */}
-      <Route path="/login" element={<OpeningGate><LoginPage /></OpeningGate>} />
-      <Route path="/fortune" element={<DrawPage />} />
-      <Route path="/history" element={<HistoryPage />} />
-      <Route path="/history/:id" element={<DetailPage />} />
-    </Routes>
+    // 開いた最初に8秒のオープニングPVを流し、終わったら画面へ進む（スキップ可）
+    <OpeningGate>
+      <Routes>
+        {/* 紹介トップと使い方は、見るだけなのでログイン不要 */}
+        <Route path="/" element={<TopPage />} />
+        <Route path="/guide" element={<GuidePage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/fortune" element={<DrawPage />} />
+        <Route path="/history" element={<HistoryPage />} />
+        <Route path="/history/:id" element={<DetailPage />} />
+      </Routes>
+    </OpeningGate>
   )
 }

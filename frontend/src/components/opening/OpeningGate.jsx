@@ -1,10 +1,10 @@
 import {useLayoutEffect, useRef, useState} from 'react'
 import './opening.js'
 
-// クライアント側のログインルートで既存のログイン画面を囲む。
+// アプリを開いた最初にオープニングPVを流し、終わったら画面を表示する。
 export default function OpeningGate({children}) {
   const host = useRef(null)
-  const [showLogin, setShowLogin] = useState(false)
+  const [showContent, setShowLogin] = useState(false)
   useLayoutEffect(() => {
     const container = host.current
     const player = document.createElement('star-opening')
@@ -19,5 +19,5 @@ export default function OpeningGate({children}) {
       player.remove()
     }
   }, [])
-  return <><div ref={host} />{showLogin ? children : null}</>
+  return <><div ref={host} />{showContent ? children : null}</>
 }
