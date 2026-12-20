@@ -145,6 +145,16 @@ export function speakFortune(result, { auto = false, onStart, onEnd } = {}) {
   speakWithBrowser(result, auto, notifyStart, notifyEnd)
 }
 
+// 運勢の読み方。表示は漢字のまま、読み上げだけ自然な読みにする（末吉は「すえきち」）
+const FORTUNE_READINGS = {
+  大吉: 'だいきち',
+  吉: 'きち',
+  中吉: 'ちゅうきち',
+  小吉: 'しょうきち',
+  末吉: 'すえきち',
+  凶: 'きょう',
+}
+
 function speakWithBrowser(result, auto = false, onStart, onEnd) {
   if (!('speechSynthesis' in window)) {
     if (!auto) {
@@ -157,7 +167,7 @@ function speakWithBrowser(result, auto = false, onStart, onEnd) {
   fadeBgmForVoice(true)
   const head = result.fortuneType === 'タロット'
     ? `タロットは、${result.fortune}の${result.cardPosition}です。`
-    : `今日の運勢は、${result.fortune}です。`
+    : `今日の運勢は、${FORTUNE_READINGS[result.fortune] ?? result.fortune}です。`
   const text = `${head}${result.message}ラッキーアイテムは${result.luckyItem}、ラッキーカラーは${result.luckyColor}です。`
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = 'ja-JP'

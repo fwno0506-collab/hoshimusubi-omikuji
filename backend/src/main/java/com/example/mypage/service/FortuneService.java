@@ -159,10 +159,23 @@ public class FortuneService {
     private String speechText(FortuneResult result) {
         String head = "タロット".equals(result.getFortuneType())
                 ? "タロットは、" + result.getFortune() + "の" + result.getCardPosition() + "です。"
-                : "今日の運勢は、" + result.getFortune() + "です。";
+                : "今日の運勢は、" + fortuneReading(result.getFortune()) + "です。";
         return head + result.getMessage()
                 + "ラッキーアイテムは" + result.getLuckyItem()
                 + "、ラッキーカラーは" + result.getLuckyColor() + "です。";
+    }
+
+    // 運勢の読み方。表示は漢字のまま、読み上げだけ自然な読みにする（末吉は「すえきち」）
+    private String fortuneReading(String fortune) {
+        return switch (fortune) {
+            case "大吉" -> "だいきち";
+            case "吉" -> "きち";
+            case "中吉" -> "ちゅうきち";
+            case "小吉" -> "しょうきち";
+            case "末吉" -> "すえきち";
+            case "凶" -> "きょう";
+            default -> fortune;
+        };
     }
 
     /** 保存済み音声（mp3）。本人の結果で、音声があるときだけ返す（他人のものは404） */
