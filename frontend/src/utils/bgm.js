@@ -16,10 +16,10 @@ import { loadSoundOn } from './sound.js'
 const BGM_URL = new URL('../assets/bgm-sacred-divination.mp3', import.meta.url).href
 // 通常の音量。Space版で本人が「ちょうどいい」と確認した音量に合わせる
 // （0.16ではテレビのスピーカー等で小さく、鳴っていることに気づけないことがあった）。
-// 声の間はフェイドアウトして元の3割まで下げる
-// （声は聞き取りやすく、BGMがうっすら残る形）
+// 声の間はフェイドアウトして元の6割まで下げる
+// （声を邪魔せず、BGMも聞こえる形）
 const NORMAL_VOLUME = 0.3
-const VOICE_VOLUME = NORMAL_VOLUME * 0.3
+const VOICE_VOLUME = NORMAL_VOLUME * 0.6
 // 声の間のフェイドにかける時間（ミリ秒）。急に変わらないよう、ゆっくり滑らかに変える
 const FADE_OUT_MS = 1400
 const FADE_IN_MS = 1800
@@ -159,7 +159,7 @@ function playBgm(force = false, restartFromHead = false) {
     }
     audio.muted = false
     if (!audio.paused) {
-      // すでに流れている。音量だけ通常（声の間は3割）にそろえる
+      // すでに流れている。音量だけ通常（声の間は6割）にそろえる
       cancelFade()
       audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
       return Promise.resolve(true)
@@ -193,7 +193,7 @@ function playBgm(force = false, restartFromHead = false) {
 }
 
 // BGMを音を出して鳴らし始める。音がオフなら何もしない。
-// 開始時のフェイドインはせず、通常音量（声の間は3割）で即鳴らす。
+// 開始時のフェイドインはせず、通常音量（声の間は6割）で即鳴らす。
 // すでに鳴っていたら何もしないので、画面を移っても切れない。
 export function startBgm() {
   return playBgm()
