@@ -151,9 +151,12 @@ body.fortune-locked { position: fixed; inset: 0; width: 100%; touch-action: none
 
 /* 入口（タップして始める）。クリック判定は音の解錠だけに使い、オープニング終了時にBGMを開始する */
 /* 入口画像は本人が選んだ2番（夕方・富士山・鳥居・朱色の筒）。ステータスバー風表示と下部の余分な文字は切り取ってある */
-.entry-gate { position: fixed; inset: 0; z-index: 990; display: grid; place-items: center; width: 100%; height: 100dvh; margin: 0; padding: 0; border: none; cursor: pointer; color: #f3efff; font: inherit; text-align: center; overflow: hidden; background: radial-gradient(1200px 600px at 80% -10%, #3b2f6e 0%, transparent 60%), radial-gradient(900px 500px at 10% 110%, #173a5e 0%, transparent 55%), linear-gradient(180deg, #05081a 0%, #101736 48%, #241d4e 78%, #31235c 100%); }
+/* レスポンシブ：同じ画像をぼかして画面いっぱいに敷き（背景）、本体の画像は縦横比を保って
+   画面内に収まる大きさで中央に置く。スマホ縦でもPC横でも題字とボタンが切れず、歪まない */
+.entry-gate { position: fixed; inset: 0; z-index: 990; display: grid; place-items: center; width: 100%; height: 100dvh; margin: 0; padding: 0; border: none; cursor: pointer; color: #f3efff; font: inherit; text-align: center; overflow: hidden; background: #101736; isolation: isolate; }
+.entry-gate::before { content: ""; position: absolute; inset: -48px; z-index: -2; background: url('./components/opening/entry-hoshimusubi.webp') center / cover no-repeat; filter: blur(32px) saturate(1.15) brightness(.62); }
+.entry-gate::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(5,8,26,.45) 100%); }
 .entry-gate:focus-visible { outline: 2px solid #ffd98a; outline-offset: -6px; }
-.entry-image { display: block; width: auto; max-width: 100vw; height: 100dvh; object-fit: contain; object-position: center; user-select: none; -webkit-user-drag: none; animation: page-fade .55s ease-out both; }
-/* スマホ縦画面では全画面に広げ、PC横画面では縦長画像を中央に置き周りは夜空色にする */
-@media (max-aspect-ratio: 3/4) { .entry-image { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; } }
+/* 画像の実寸は1152×1485。幅と高さの両方に収まる大きさを計算して、どの画面でも全体が見える形にする */
+.entry-image { display: block; width: min(100vw, calc(100dvh * 1152 / 1485)); height: auto; aspect-ratio: 1152 / 1485; max-height: 100dvh; object-fit: contain; object-position: center; user-select: none; -webkit-user-drag: none; box-shadow: 0 0 80px rgba(0,0,0,.45); animation: page-fade .55s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .entry-image { animation: none; } }
