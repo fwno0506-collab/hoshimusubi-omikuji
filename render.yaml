@@ -17,7 +17,7 @@ services:
         sync: false
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
-      # 先生がログインするテストアカウント（test / hoshi1234）
+      # 先生がログインするテストアカウント
       - key: INITIAL_MEMBER_LOGIN_ID
         value: test
       - key: INITIAL_MEMBER_PASSWORD
