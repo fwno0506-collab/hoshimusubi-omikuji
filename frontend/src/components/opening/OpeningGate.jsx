@@ -1,8 +1,7 @@
 import {useLayoutEffect, useRef, useState} from 'react'
 import './opening.js'
 import {notifyOpeningFinished, startBgmFromGesture} from '../../utils/bgm.js'
-import Icon from '../Icons.jsx'
-import Stars from '../Stars.jsx'
+import entryImage from './entry-hoshimusubi.webp'
 
 // アプリを開いた最初は「タップして始める」入口を出す。
 // ブラウザの自動再生制限で、クリックなしにBGMの音は出せないため、
@@ -50,19 +49,12 @@ export default function OpeningGate({children}) {
         onClick={begin}
         aria-label="タップして始める"
       >
-        <Stars />
-        <span className="entry-inner">
-          <span className="entry-ring">
-            <Icon name="omikuji" size={44} />
-          </span>
-          <span className="entry-eyebrow">HOSHIMUSUBI OMIKUJI</span>
-          <span className="entry-title">星結びおみくじ</span>
-          <span className="entry-tap">
-            <Icon name="sparkle" size={18} />
-            タップして始める
-          </span>
-          <span className="entry-note">タップするとオープニングが始まります</span>
-        </span>
+        <img
+          className="entry-image"
+          src={entryImage}
+          alt="星結びおみくじ。夕方の富士山と鳥居、朱色のおみくじ筒。タップして始める"
+          draggable="false"
+        />
       </button>
     )
   }

@@ -150,13 +150,10 @@ body.fortune-locked { position: fixed; inset: 0; width: 100%; touch-action: none
 }
 
 /* 入口（タップして始める）。クリック判定は音の解錠だけに使い、オープニング終了時にBGMを開始する */
-.entry-gate { position: fixed; inset: 0; z-index: 990; display: grid; place-items: center; width: 100%; height: 100dvh; margin: 0; padding: 24px; border: none; cursor: pointer; color: #f3efff; font: inherit; text-align: center; overflow: hidden; background: radial-gradient(1200px 600px at 80% -10%, #3b2f6e 0%, transparent 60%), radial-gradient(900px 500px at 10% 110%, #173a5e 0%, transparent 55%), linear-gradient(180deg, #05081a 0%, #101736 48%, #241d4e 78%, #31235c 100%); }
+/* 入口画像は本人が選んだ2番（夕方・富士山・鳥居・朱色の筒）。ステータスバー風表示と下部の余分な文字は切り取ってある */
+.entry-gate { position: fixed; inset: 0; z-index: 990; display: grid; place-items: center; width: 100%; height: 100dvh; margin: 0; padding: 0; border: none; cursor: pointer; color: #f3efff; font: inherit; text-align: center; overflow: hidden; background: radial-gradient(1200px 600px at 80% -10%, #3b2f6e 0%, transparent 60%), radial-gradient(900px 500px at 10% 110%, #173a5e 0%, transparent 55%), linear-gradient(180deg, #05081a 0%, #101736 48%, #241d4e 78%, #31235c 100%); }
 .entry-gate:focus-visible { outline: 2px solid #ffd98a; outline-offset: -6px; }
-.entry-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: page-fade .55s ease-out both; }
-.entry-ring { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; color: #ffd98a; border: 1px solid rgba(255,217,138,.65); background: radial-gradient(circle at 50% 35%, rgba(255,225,160,.22), rgba(255,255,255,.03) 65%); box-shadow: 0 0 0 8px rgba(255,217,138,.07), 0 0 44px rgba(255,190,80,.35), inset 0 0 0 1px rgba(255,217,138,.25); animation: entry-pulse 2.4s ease-in-out infinite; }
-@keyframes entry-pulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 8px rgba(255,217,138,.07), 0 0 34px rgba(255,190,80,.28), inset 0 0 0 1px rgba(255,217,138,.25); } 50% { transform: scale(1.045); box-shadow: 0 0 0 14px rgba(255,217,138,.04), 0 0 54px rgba(255,190,80,.45), inset 0 0 0 1px rgba(255,217,138,.35); } }
-.entry-eyebrow { letter-spacing: .35em; color: #ffd98a; font-size: 12px; }
-.entry-title { font-family: "Noto Serif JP", serif; font-size: clamp(40px, 8vw, 64px); letter-spacing: .06em; text-shadow: 0 0 26px rgba(255,217,138,.45), 0 2px 0 rgba(0,0,0,.35); }
-.entry-tap { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 13px 30px; border-radius: 999px; border: 1px solid rgba(255,217,138,.8); background: rgba(8,14,41,.55); color: #ffe9b8; font-size: 17px; font-weight: 700; letter-spacing: .08em; backdrop-filter: blur(8px); }
-.entry-note { color: #b9b3e6; font-size: 13px; letter-spacing: .05em; }
-@media (prefers-reduced-motion: reduce) { .entry-ring, .entry-inner { animation: none; } }
+.entry-image { display: block; width: auto; max-width: 100vw; height: 100dvh; object-fit: contain; object-position: center; user-select: none; -webkit-user-drag: none; animation: page-fade .55s ease-out both; }
+/* スマホ縦画面では全画面に広げ、PC横画面では縦長画像を中央に置き周りは夜空色にする */
+@media (max-aspect-ratio: 3/4) { .entry-image { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; } }
+@media (prefers-reduced-motion: reduce) { .entry-image { animation: none; } }
