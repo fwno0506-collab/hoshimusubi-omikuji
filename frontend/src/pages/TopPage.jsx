@@ -26,14 +26,9 @@ export default function TopPage() {
           <Link className="sub-button" to="/guide">使い方を見る</Link>
         </div>
         <p className="ranking-link-row">
-          <a
-            className="ranking-link"
-            href="https://muse.ai/s/2027nian-zui-qiang-yun-rankingu-xjxt6xm0zxrxe6kn/s9Neff_X-ic2E3oscTP-tBlw1N5yt6F1xLjnq8Ztfq4"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <Link className="ranking-link" to="/ranking">
             <Icon name="crown" size={16} /> 2027年最強運ランキングを見る
-          </a>
+          </Link>
         </p>
       </div>
     </main>
