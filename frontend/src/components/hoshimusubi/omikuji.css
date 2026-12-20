@@ -21,7 +21,8 @@ h1{font-size:min(8vw,4.9cqh,52px);margin:0;font-weight:600;letter-spacing:.09em;
 .rule i{display:block;width:7px;height:7px;border:1.6px solid var(--gold);transform:rotate(45deg)}
 .stage{position:absolute;top:47.8%;left:50%;width:min(99cqw,51.5cqh,590px);aspect-ratio:1;transform:translate(-50%,-50%);perspective:950px}
 .float,.drum{position:absolute;inset:0;width:100%;height:100%}
-.float{animation:float 4.3s ease-in-out infinite}
+/* 筒の絵の中心（真ん中の穴）は左寄りのため、見出し「おみくじ」の「お」の真下にくるよう右へずらす。札と房も筒と一緒に動く。結果カードは動かさない */
+.float{animation:float 4.3s ease-in-out infinite;translate:7.5% 0}
 .drum{transform-origin:46% 62%;transition:filter .35s}
 .drum:hover{filter:drop-shadow(0 0 13px #ffb75b60)}
 .tassel{width:30.56%;height:69.44%;left:52.5%;top:9.55%;transform-origin:18% 6%;animation:sway 3.25s ease-in-out infinite}
