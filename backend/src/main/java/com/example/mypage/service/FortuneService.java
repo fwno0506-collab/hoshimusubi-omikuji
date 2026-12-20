@@ -6,8 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.http.HttpStatus;
@@ -69,14 +67,9 @@ public class FortuneService {
     private final MemberRepository memberRepository;
     private final VoiceService voiceService;
     private final Random random = new Random();
-    // 音声を作れなかった結果のid（画面が待たずにブラウザ読み上げへ切り替えるための合図）
-    private final Set<Long> voiceFailedIds = ConcurrentHashMap.newKeySet();
-    // 次のおみくじと、その声mp3を先に用意しておく置き場（会員ごと）。
-    // 声の合成には数秒かかるので、引く前に作っておくとカード表示と声が合う。
-    private final Map<String, PreparedFortune> preparedFortunes = new ConcurrentHashMap<>();
-
-    private record PreparedFortune(FortuneResult result, CompletableFuture<byte[]> voiceFuture) {
-    }
+    // 次のおみくじを先に用意しておく置き場（会員ごと）。
+    // 声mp3は部品をつなぐだけですぐできるので、引いた瞬間に保存できる。
+    private final Map<String, FortuneResult> preparedFortunes = new ConcurrentHashMap<>();
 
     public FortuneService(FortuneResultRepository fortuneResultRepository, MemberRepository memberRepository,
             VoiceService voiceService) {
@@ -85,47 +78,29 @@ public class FortuneService {
         this.voiceService = voiceService;
     }
 
-    /** 次のおみくじの結果と声mp3を、引く前に裏で用意しておく（履歴にはまだ入れない） */
+    /** 次のおみくじを、引く前に用意しておく（履歴にはまだ入れない） */
     public void prepareNext(String loginId) {
-        preparedFortunes.computeIfAbsent(loginId, id -> {
-            FortuneResult result = makeResult(null);
-            CompletableFuture<byte[]> voiceFuture =
-                    CompletableFuture.supplyAsync(() -> voiceService.createVoiceMp3(speechText(result)));
-            return new PreparedFortune(result, voiceFuture);
-        });
+        preparedFortunes.computeIfAbsent(loginId, id -> makeResult(null));
     }
 
     /** 占いを1回引いて、結果をデータベースに保存して返す（これが「登録」） */
     public FortuneResultResponse draw(String loginId) {
         Member member = findMemberOrThrow(loginId);
         // 先に用意したおみくじがあれば、それを引いた結果として保存する
-        PreparedFortune prepared = preparedFortunes.remove(loginId);
-        if (prepared != null) {
-            FortuneResult result = prepared.result();
+        FortuneResult result = preparedFortunes.remove(loginId);
+        if (result == null) {
+            result = makeResult(member);
+        } else {
             result.setFortuneDate(LocalDate.now());
             result.setCreatedAt(LocalDateTime.now());
             result.setMember(member);
-            if (prepared.voiceFuture().isDone()) {
-                result.setVoiceMp3(prepared.voiceFuture().join());
-            }
-            FortuneResult saved = fortuneResultRepository.save(result);
-            if (!prepared.voiceFuture().isDone()) {
-                // まだ合成中なら、できあがり次第データベースへ付ける
-                attachVoiceWhenReady(saved.getId(), prepared.voiceFuture());
-            } else if (saved.getVoiceMp3() == null) {
-                voiceFailedIds.add(saved.getId());
-            }
-            // 次に引く分も先に用意しておく
-            prepareNext(loginId);
-            return FortuneResultResponse.from(saved, voiceFailedIds.contains(saved.getId()));
         }
-        FortuneResult result = makeResult(member);
+        // 声は事前録音の部品を4つつないで作り、結果と一緒に保存する
+        result.setVoiceMp3(voiceService.createVoiceMp3(result));
         FortuneResult saved = fortuneResultRepository.save(result);
-        // 音声（まいの声）は作るのに時間がかかるので、裏で作って後から付ける。
-        // エンジンが起動していないときは音声なしのままで、画面はブラウザ読み上げになる。
-        createVoiceInBackground(saved);
+        // 次に引く分も先に用意しておく
         prepareNext(loginId);
-        return FortuneResultResponse.from(saved);
+        return FortuneResultResponse.from(saved, saved.getVoiceMp3() == null);
     }
 
     /** 結果の中身をランダムに決める（保存は呼び出し側で行う） */
@@ -145,54 +120,6 @@ public class FortuneService {
         // 一言も運勢とは別にランダムに選ぶ
         result.setMessage(MESSAGES[random.nextInt(MESSAGES.length)]);
         return result;
-    }
-
-    /** 結果の読み上げ音声（mp3）を裏で作り、できたらデータベースに保存する */
-    private void createVoiceInBackground(FortuneResult result) {
-        String text = speechText(result);
-        Long id = result.getId();
-        attachVoiceWhenReady(id, CompletableFuture.supplyAsync(() -> voiceService.createVoiceMp3(text)));
-    }
-
-    /** 声mp3ができあがったら、結果の行へ保存する（作れなければ失敗の合図を付ける） */
-    private void attachVoiceWhenReady(Long id, CompletableFuture<byte[]> voiceFuture) {
-        voiceFuture.thenAccept(mp3 -> {
-            if (mp3 != null) {
-                fortuneResultRepository.findById(id).ifPresent(saved -> {
-                    saved.setVoiceMp3(mp3);
-                    fortuneResultRepository.save(saved);
-                });
-            } else {
-                // エンジンやffmpegが無いとき。画面は待たずにブラウザ読み上げで自動再生する
-                voiceFailedIds.add(id);
-            }
-        });
-    }
-
-    /** 読み上げ文（画面のブラウザ読み上げと同じ文） */
-    private String speechText(FortuneResult result) {
-        String head = result.getFortuneType() != null && !"おみくじ".equals(result.getFortuneType())
-                ? result.getFortuneType() + "は、" + result.getFortune()
-                        + (result.getCardPosition() == null || result.getCardPosition().isBlank()
-                                ? "" : "の" + result.getCardPosition())
-                        + "です。"
-                : "今日の運勢は、" + fortuneReading(result.getFortune()) + "です。";
-        return head + result.getMessage()
-                + "ラッキーアイテムは" + result.getLuckyItem()
-                + "、ラッキーカラーは" + result.getLuckyColor() + "です。";
-    }
-
-    // 運勢の読み方。表示は漢字のまま、読み上げだけ自然な読みにする（末吉は「すえきち」）
-    private String fortuneReading(String fortune) {
-        return switch (fortune) {
-            case "大吉" -> "だいきち";
-            case "吉" -> "きち";
-            case "中吉" -> "ちゅうきち";
-            case "小吉" -> "しょうきち";
-            case "末吉" -> "すえきち";
-            case "凶" -> "きょう";
-            default -> fortune;
-        };
     }
 
     /** 保存済み音声（mp3）。本人の結果で、音声があるときだけ返す（他人のものは404） */
@@ -226,8 +153,7 @@ public class FortuneService {
     public FortuneResultResponse getResult(String loginId, Long id) {
         Member member = findMemberOrThrow(loginId);
         FortuneResult result = findResultOrThrow(id, member);
-        boolean voiceFailed = result.getVoiceMp3() == null && voiceFailedIds.contains(id);
-        return FortuneResultResponse.from(result, voiceFailed);
+        return FortuneResultResponse.from(result, result.getVoiceMp3() == null);
     }
 
     /** メモだけを更新する */
