@@ -4,7 +4,6 @@ import { getAuthStatus } from '../api/auth.js'
 import { deleteFortune, getFortune, updateMemo } from '../api/fortune.js'
 import Header from '../components/Header.jsx'
 import Stars from '../components/Stars.jsx'
-import TarotCard from '../components/TarotCard.jsx'
 import Lucky from '../components/Lucky.jsx'
 import Icon from '../components/Icons.jsx'
 
@@ -71,11 +70,8 @@ export default function DetailPage() {
           <>
             <div className={`fortune-card opened ${result.fortune === '大吉' ? 'daikichi' : ''}`}>
               <p className="fortune-date">{result.fortuneDate} ／ {result.fortuneType}</p>
-              {result.fortuneType === 'タロット' ? (
-                <TarotCard name={result.fortune} position={result.cardPosition} />
-              ) : (
-                <p className="fortune-level">{result.fortune}</p>
-              )}
+              <p className="fortune-level">{result.fortune}</p>
+              {result.cardPosition && <p className="fortune-position">{result.cardPosition}</p>}
               <p className="fortune-message">{result.message}</p>
               <Lucky item={result.luckyItem} color={result.luckyColor} />
             </div>

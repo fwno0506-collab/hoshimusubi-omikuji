@@ -41,7 +41,7 @@ function HistoryRow({ result, onDelete }) {
       <div className="swipe-trash" aria-hidden="true"><Icon name="trash" size={26} /></div>
       <Link
         to={`/history/${result.id}`}
-        className={`history-item fortune-${result.fortuneType === 'タロット' ? 'tarot' : result.fortune}`}
+        className={`history-item fortune-${['大吉', '吉', '中吉', '小吉', '末吉', '凶'].includes(result.fortune) ? result.fortune : 'other'}`}
         style={{ transform: `translateX(${offsetX}px)`, transition: dragging ? 'none' : 'transform .25s ease' }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -124,7 +124,7 @@ export default function HistoryPage() {
           <input
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
-            placeholder="検索（例：吉、タロット、月）"
+            placeholder="検索（例：吉、大吉）"
           />
           <button type="submit" className="sub-button"><Icon name="search" /> 検索</button>
         </form>

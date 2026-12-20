@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.example.mypage.dto.FortuneDrawForm;
 import com.example.mypage.dto.FortuneMemoForm;
 import com.example.mypage.dto.FortuneResultResponse;
 import com.example.mypage.service.FortuneService;
@@ -62,12 +61,10 @@ public class FortuneController {
         fortuneService.prepareNext(user.getUsername());
     }
 
-    // POST /api/fortunes/draw … 占いを引いて保存する（種類は おみくじ／タロット）
+    // POST /api/fortunes/draw … おみくじを引いて保存する
     @PostMapping("/draw")
-    public FortuneResultResponse draw(@AuthenticationPrincipal UserDetails user,
-            @RequestBody(required = false) FortuneDrawForm form) {
-        String fortuneType = form == null ? "おみくじ" : form.fortuneType();
-        return fortuneService.draw(user.getUsername(), fortuneType);
+    public FortuneResultResponse draw(@AuthenticationPrincipal UserDetails user) {
+        return fortuneService.draw(user.getUsername());
     }
 
     // POST /api/fortunes/{id}/update … メモを更新する

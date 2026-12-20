@@ -185,8 +185,8 @@ function speakWithBrowser(result, auto = false, onStart, onEnd) {
   }
   window.speechSynthesis.cancel()
   fadeBgmForVoice(true)
-  const head = result.fortuneType === 'タロット'
-    ? `タロットは、${result.fortune}の${result.cardPosition}です。`
+  const head = result.fortuneType && result.fortuneType !== 'おみくじ'
+    ? `${result.fortuneType}は、${result.fortune}${result.cardPosition ? `の${result.cardPosition}` : ''}です。`
     : `今日の運勢は、${FORTUNE_READINGS[result.fortune] ?? result.fortune}です。`
   const text = `${head}${result.message}ラッキーアイテムは${result.luckyItem}、ラッキーカラーは${result.luckyColor}です。`
   const utterance = new SpeechSynthesisUtterance(text)

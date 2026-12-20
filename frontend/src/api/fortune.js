@@ -10,9 +10,9 @@ export function getFortune(id) {
   return apiGet(`/api/fortunes/${id}`)
 }
 
-// 占いを引く（結果はサーバーで決まって、データベースに保存される）
-export function drawFortune(fortuneType) {
-  return apiPostJson('/api/fortunes/draw', { fortuneType })
+// おみくじを引く（結果はサーバーで決まって、データベースに保存される）
+export function drawFortune() {
+  return apiPostJson('/api/fortunes/draw', {})
 }
 
 export function updateMemo(id, memo) {

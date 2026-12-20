@@ -11,7 +11,7 @@ export default function TopPage() {
         <p className="eyebrow">FORTUNE ROOM</p>
         <h1 className="big-title">星結びおみくじ</h1>
         <p className="lead">
-          おみくじとタロット、2つの占いが引けます。<br />ボタンを押すと、今日の運勢と一言メッセージ、<br />
+          朱色の筒を押すと、今日の運勢と一言メッセージ、<br />
           ラッキーアイテムとラッキーカラーが出てきます。
         </p>
         <div className="sample-card daikichi">

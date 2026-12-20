@@ -15,7 +15,7 @@ public interface FortuneResultRepository extends JpaRepository<FortuneResult, Lo
 
     List<FortuneResult> findByMemberOrderByCreatedAtDesc(Member member);
 
-    // 結果か種類にキーワードを含むもの（例：「吉」で大吉など、「タロット」でタロットだけ、「月」で月のカード）
+    // 結果か種類にキーワードを含むもの（例：「吉」で大吉など）
     List<FortuneResult> findByMemberAndFortuneContainingOrMemberAndFortuneTypeContainingOrderByCreatedAtDesc(
             Member member, String keyword, Member member2, String keyword2);
 

@@ -2,9 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getAuthStatus } from '../api/auth.js'
 import { drawFortune, getFortune, prepareFortune } from '../api/fortune.js'
-import Stars from '../components/Stars.jsx'
-import TarotCard from '../components/TarotCard.jsx'
-import Lucky from '../components/Lucky.jsx'
 import Icon from '../components/Icons.jsx'
 import { COLOR_HEX } from '../utils/colors.js'
 import OmikujiView from '../components/hoshimusubi/OmikujiView.jsx'
@@ -20,13 +17,10 @@ import {
 } from '../utils/sound.js'
 import { startBgm, stopBgm } from '../utils/bgm.js'
 
-// 占いを引く画面（おみくじは星結びの見た目、タロットは従来のカード）
+// おみくじを引く画面（星結びの見た目）
 export default function DrawPage() {
   const navigate = useNavigate()
-  const [fortuneType, setFortuneType] = useState('おみくじ')
   const [result, setResult] = useState(null)
-  const [drawing, setDrawing] = useState(false)
-  const [errorMessage, setErrorMessage] = useState('')
   const [soundOn, setSoundOn] = useState(loadSoundOn)
   const shuTimer = useRef(null)
   const resultIdRef = useRef(null)
@@ -88,7 +82,7 @@ export default function DrawPage() {
           prepareFortune().catch(() => {})
         }
       } catch {
-        setErrorMessage('サーバーに接続できません。backend が起動しているか確認してください。')
+        // サーバーに接続できないときは、そのまま画面を表示する
       }
     }
     checkLoginStatus()
@@ -115,7 +109,7 @@ export default function DrawPage() {
   }, [])
 
   // 声を再生し、始まったら自動で閉じる予約を取り消し、
-  // 終わったら数秒後にカードを閉じて筒に戻る（おみくじだけ）。
+  // 終わったら数秒後にカードを閉じて筒に戻る。
   const playVoice = useCallback((drawn, auto) => {
     speakFortune(drawn, {
       auto,
@@ -127,7 +121,7 @@ export default function DrawPage() {
       onEnd: () => {
         if (resultIdRef.current !== drawn.id) return
         voiceStateRef.current = 'ended'
-        if (drawn.fortuneType === 'おみくじ') scheduleAutoClose(4000)
+        scheduleAutoClose(4000)
       },
     })
   }, [scheduleAutoClose])
@@ -182,7 +176,7 @@ export default function DrawPage() {
   // 文字（運勢・一言・ラッキーアイテム・ラッキーカラー）は本体の結果をそのまま渡す。
   const handleOmikujiDraw = useCallback(async () => {
     try {
-      const drawn = await drawFortune('おみくじ')
+      const drawn = await drawFortune()
       resultIdRef.current = drawn.id
       cardShownIdRef.current = null
       pendingVoiceRef.current = null
@@ -240,98 +234,24 @@ export default function DrawPage() {
     clearTimeout(shuTimer.current)
   }, [])
 
-  async function handleTarotDraw() {
-    // タップの瞬間に音を起こしておく（紙の音と、声の自動再生のため）
-    prepareSound()
-    startBgm()
-    stopVoicePlayback()
-    prepareVoicePlayback()
-    setErrorMessage('')
-    setDrawing(true)
-    setResult(null)
-    try {
-      const drawn = await drawFortune('タロット')
-      resultIdRef.current = drawn.id
-      cardShownIdRef.current = null
-      pendingVoiceRef.current = null
-      voiceStateRef.current = 'none'
-      clearTimeout(autoCloseTimer.current)
-      waitForVoiceAndAutoPlay(drawn)
-      setTimeout(() => {
-        setResult(drawn)
-        setDrawing(false)
-        playPaperSound()
-        playPendingVoiceOnShow()
-      }, 1100)
-    } catch (error) {
-      setDrawing(false)
-      if (error.status === 401) {
-        navigate('/login')
-      } else {
-        setErrorMessage(`占いを引けませんでした（${error.status ?? '通信エラー'}）。`)
-      }
-    }
-  }
-
   // トップ（占いを引く画面）は余白なしの全画面。履歴は別ページ（/history）。
   // 画面に触れたときは効果音の仕組みだけ起こし、BGMも鳴らし始める。
   // 再生中の声は止めない。BGMは画面を移っても切れない（止まるのは音オフのときだけ）。
   return (
     <div className="fortune-fullscreen" onPointerDown={() => { prepareSound(); startBgm() }}>
-      {fortuneType === 'おみくじ' ? (
-        <div className="hoshimusubi-wrap">
-          <OmikujiView
-            ref={omikujiRef}
-            drawFortune={handleOmikujiDraw}
-            onDrawStart={handleOmikujiDrawStart}
-            onShow={handleOmikujiShow}
-            onDrawError={handleOmikujiDrawError}
-            onClose={handleOmikujiClose}
-          />
-        </div>
-      ) : (
-        <div className="tarot-fullscreen">
-          <Stars />
-          <main className="tarot-inner">
-            <div className={`fortune-card ${drawing ? 'flipping' : ''} ${result ? 'opened' : ''}`}>
-              {result ? (
-                <>
-                  <p className="fortune-date">{result.fortuneDate} ／ {result.fortuneType}</p>
-                  <TarotCard name={result.fortune} position={result.cardPosition} />
-                  <p className="fortune-message">{result.message}</p>
-                  <Lucky item={result.luckyItem} color={result.luckyColor} />
-                </>
-              ) : (
-                <>
-                  <p className="fortune-mark"><Icon name="moon" size={56} /></p>
-                  <p>{drawing ? '星に聞いています…' : 'カードを1枚引いてね'}</p>
-                </>
-              )}
-            </div>
-            {errorMessage && <p className="error">{errorMessage}</p>}
-            <div className="button-row">
-              <button type="button" className="main-button" onClick={handleTarotDraw} disabled={drawing}>
-                {result ? 'もう一度引く' : 'タロットを引く'}
-              </button>
-            </div>
-          </main>
-        </div>
-      )}
+      <div className="hoshimusubi-wrap">
+        <OmikujiView
+          ref={omikujiRef}
+          drawFortune={handleOmikujiDraw}
+          onDrawStart={handleOmikujiDrawStart}
+          onShow={handleOmikujiShow}
+          onDrawError={handleOmikujiDrawError}
+          onClose={handleOmikujiClose}
+        />
+      </div>
 
       {/* 全画面の上に浮かぶ小さな操作だけ（履歴は別ページへ） */}
       <div className="fortune-overlay">
-        <div className="type-selector overlay-selector" role="tablist" aria-label="占いの種類">
-          {['おみくじ', 'タロット'].map((type) => (
-            <button
-              key={type}
-              type="button"
-              className={fortuneType === type ? 'type-button selected' : 'type-button'}
-              onClick={() => { clearTimeout(autoCloseTimer.current); setFortuneType(type); setResult(null) }}
-            >
-              <Icon name={type === 'おみくじ' ? 'omikuji' : 'card'} /> {type}
-            </button>
-          ))}
-        </div>
         <div className="overlay-actions">
           {result && (
             <button type="button" className="sub-button overlay-button" onClick={() => playVoice(result, false)}>
