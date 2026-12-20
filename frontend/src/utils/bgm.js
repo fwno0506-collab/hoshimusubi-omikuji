@@ -13,9 +13,11 @@ import { loadSoundOn } from './sound.js'
 // 再生直前に再生位置を飛ばすと、ブラウザによっては再生が始まらないため、
 // 位置の調整はせず先頭からそのまま流す。
 const BGM_URL = new URL('../assets/bgm-sacred-divination.mp3', import.meta.url).href
-// 通常の音量。声の間はフェイドアウトして元の3割まで下げる
+// 通常の音量。Space版で本人が「ちょうどいい」と確認した音量に合わせる
+// （0.16ではテレビのスピーカー等で小さく、鳴っていることに気づけないことがあった）。
+// 声の間はフェイドアウトして元の3割まで下げる
 // （声は聞き取りやすく、BGMがうっすら残る形）
-const NORMAL_VOLUME = 0.16
+const NORMAL_VOLUME = 0.3
 const VOICE_VOLUME = NORMAL_VOLUME * 0.3
 // 声の間のフェイドにかける時間（ミリ秒）。急に変わらないよう、ゆっくり滑らかに変える
 const FADE_OUT_MS = 1400
@@ -177,14 +179,23 @@ export function initBgm() {
   const removeListeners = () => {
     window.removeEventListener('pointerdown', onTouch, true)
     window.removeEventListener('touchstart', onTouch, true)
+    window.removeEventListener('touchend', onTouch, true)
+    window.removeEventListener('mousedown', onTouch, true)
+    window.removeEventListener('mouseup', onTouch, true)
     window.removeEventListener('click', onTouch, true)
     window.removeEventListener('keydown', onTouch, true)
   }
   // capture で画面全体を受けると、オープニング（全画面の重なり）の
   // どこをタップしても、スキップや音声オンボタンでも拾える。
-  // オープニングPVの消音は映像だけのもので、BGMには影響しない。
+  // ブラウザによって操作として認めるタイミングが違う（Safariは
+  // pointerdownだけでは音を出せないことがある）ため、押す・離す・
+  // クリック・キーの全部で試す。オープニングPVの消音は映像だけの
+  // もので、BGMには影響しない。
   window.addEventListener('pointerdown', onTouch, true)
   window.addEventListener('touchstart', onTouch, true)
+  window.addEventListener('touchend', onTouch, true)
+  window.addEventListener('mousedown', onTouch, true)
+  window.addEventListener('mouseup', onTouch, true)
   window.addEventListener('click', onTouch, true)
   window.addEventListener('keydown', onTouch, true)
 }
