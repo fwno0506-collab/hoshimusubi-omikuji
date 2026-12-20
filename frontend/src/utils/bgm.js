@@ -1,10 +1,8 @@
 // BGM（自作曲「Sacred Divination」）を小さな音量でループ再生する道具。
-// オープニングPVが終わった瞬間に、通常音量で即流れ始める（開始時の
-// フェイドインはしない）。ブラウザの自動再生制限に止められないよう、
-// オープニング中のタップ／キー入力では無音のまま再生を始めておき、
-// オープニングが終わった瞬間に音を出す（再生し直さないので確実に鳴る）。
-// タップなしでオープニングが終わって自動再生に止められた場合は、
-// 次のタップ／キー入力で即開始する（鳴るまで何度でも試す）。
+// ページを開いた瞬間（読み込み直後）に、通常音量で再生を試みる
+// （開始時のフェイドインはしない）。ブラウザの自動再生制限に止められた場合は、
+// 画面のどこかを最初にタップ／クリック／キー入力した瞬間に即開始する
+// （オープニング中の操作でも開始し、おみくじを引くまで待たない）。
 // 音の設定（オン／オフ）は効果音と同じものを使う。
 // 占いの声が始まったらBGMを滑らかにフェイドアウトし、
 // 声が終わったらフェイドインで元の音量に戻す。
@@ -26,8 +24,6 @@ const FADE_IN_MS = 1800
 let bgmAudio = null
 let voicePlaying = false
 let fadeFrame = null
-// オープニングPVが終わるまではBGMの音を出さない
-let openingFinished = false
 // 再生開始を試している最中の約束（Promise）。二重に呼ばないためのもの
 let playPromise = null
 
@@ -79,37 +75,28 @@ function isBgmAudible() {
   return Boolean(bgmAudio) && !bgmAudio.paused && !bgmAudio.muted
 }
 
-// 再生を始める共通の処理。muted=true のときは無音のまま流しておく
-// （オープニング中の解錠用）。成功したら true、止められたら false。
-function playBgm(muted) {
+// 再生を始める共通の処理。成功したら true、止められたら false。
+function playBgm() {
   if (!loadSoundOn()) {
     return Promise.resolve(false)
   }
   try {
     const audio = getBgmAudio()
+    audio.muted = false
     if (!audio.paused) {
-      // すでに流れている。音を出す／出さないだけ切り替える
-      audio.muted = muted
-      if (!muted) {
-        cancelFade()
-        audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
-      }
+      // すでに流れている。音量だけ通常（声の間は3割）にそろえる
+      cancelFade()
+      audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
       return Promise.resolve(true)
     }
     if (playPromise) {
       return playPromise
     }
     cancelFade()
-    audio.muted = muted
     audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
     playPromise = audio.play()
       .then(() => {
         playPromise = null
-        // 再生が始まるまでにオープニングが終わっていたら、すぐ音を出す
-        if (openingFinished && audio.muted) {
-          audio.muted = false
-          audio.volume = voicePlaying ? VOICE_VOLUME : NORMAL_VOLUME
-        }
         return true
       })
       .catch(() => {
@@ -129,48 +116,47 @@ function playBgm(muted) {
 // 開始時のフェイドインはせず、通常音量（声の間は3割）で即鳴らす。
 // すでに鳴っていたら何もしないので、画面を移っても切れない。
 export function startBgm() {
-  return playBgm(false)
-}
-
-// オープニング中のタップ／キー入力で、無音のまま再生を始めておく。
-// オープニングが終わった瞬間に音を出すだけなので、確実にすぐ鳴る。
-function unlockBgm() {
-  return playBgm(true)
+  return playBgm()
 }
 
 // オープニングPVが終わった（スキップ含む）瞬間に呼ぶ。
-// 無音で流しておいたBGMの音を出し、通常音量で即流れ始める。
-// まだ再生が始まっていなければ、ここで再生を試みる
-// （止められたら次のタップで開始する）。
+// BGMは開いた瞬間から流す形なので、ここでは念のため開始を試すだけ
+// （すでに鳴っていればそのまま続く）。
 export function notifyOpeningFinished() {
-  openingFinished = true
   return startBgm()
 }
 
 let bgmInitialized = false
 
-// アプリを開いたらすぐ呼ぶ。曲を先読みしておき、タップ／キー入力のたびに
-// 解錠／開始を試す。BGMが音を出して鳴り始めたら、見張りをやめる。
+// アプリを開いたらすぐ呼ぶ。読み込み直後に通常音量で再生を試み、
+// 自動再生制限に止められた場合は、最初のタップ／クリック／キー入力で
+// 即開始する。BGMが音を出して鳴り始めたら、見張りをやめる。
 export function initBgm() {
   if (bgmInitialized) {
     return
   }
   bgmInitialized = true
   try {
-    // 先に読み込んでおくと、鳴り始めの遅れがなくなる
-    getBgmAudio().load()
+    // 開いた瞬間に通常音量で再生を試みる
+    // （自動再生制限に止められたら、下の見張りが最初の操作で開始する）
+    startBgm()
   } catch {
-    // 先読みできなくても占いは止めない
+    // 再生できなくても占いは止めない
   }
   const onTouch = () => {
     if (isBgmAudible()) {
       removeListeners()
       return
     }
-    const attempt = openingFinished ? startBgm() : unlockBgm()
-    attempt.then(() => {
+    // 開いた瞬間の再生試行がまだ終わっていない場合、その試行は
+    // 自動再生制限で止められることがある。そのときはこの操作の
+    // 直後にもう一度試し、最初のタップで確実に開始する。
+    startBgm().then(async (started) => {
+      if (!started && !isBgmAudible()) {
+        await startBgm()
+      }
       // 音を出して鳴り始めたときだけ見張りをやめる。
-      // 無音解錠だけのときや止められたときは、次のタップでもう一度試す。
+      // 止められたときは、次のタップでもう一度試す。
       if (isBgmAudible()) {
         removeListeners()
       }

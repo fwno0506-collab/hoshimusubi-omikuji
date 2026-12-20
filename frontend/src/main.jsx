@@ -5,7 +5,7 @@ import './index.css'
 import App from './App.jsx'
 import { initBgm } from './utils/bgm.js'
 
-// BGMは曲を先読みし、オープニングが終わった瞬間に通常音量で即流す
+// BGMはページを開いた瞬間に通常音量で流し始める（止められたら最初の操作で開始）
 initBgm()
 
 createRoot(document.getElementById('root')).render(
