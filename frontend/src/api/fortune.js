@@ -22,3 +22,8 @@ export function updateMemo(id, memo) {
 export function deleteFortune(id) {
   return apiPostJson(`/api/fortunes/${id}/delete`, {})
 }
+
+// 次のおみくじと声mp3を先に用意してもらう（カード表示と声のタイミングを合わせるため）
+export function prepareFortune() {
+  return apiPostJson('/api/fortunes/prepare', {})
+}

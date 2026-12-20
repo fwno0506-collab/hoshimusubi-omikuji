@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getAuthStatus } from '../api/auth.js'
-import { drawFortune, getFortune } from '../api/fortune.js'
+import { drawFortune, getFortune, prepareFortune } from '../api/fortune.js'
 import Stars from '../components/Stars.jsx'
 import TarotCard from '../components/TarotCard.jsx'
 import Lucky from '../components/Lucky.jsx'
 import Icon from '../components/Icons.jsx'
 import { COLOR_HEX } from '../utils/colors.js'
 import OmikujiView from '../components/hoshimusubi/OmikujiView.jsx'
-import { speakFortune, prepareVoicePlayback, stopVoicePlayback } from '../utils/speech.js'
+import { speakFortune, prepareVoicePlayback, preloadVoice, stopVoicePlayback } from '../utils/speech.js'
 import {
   loadSoundOn,
   saveSoundOn,
@@ -40,6 +40,9 @@ export default function DrawPage() {
     soundOnRef.current = soundOn
   }, [soundOn])
   const autoPlayedIdRef = useRef(null)
+  // カードが表示された結果のidと、表示前にできあがった声（表示の瞬間に鳴らす）
+  const cardShownIdRef = useRef(null)
+  const pendingVoiceRef = useRef(null)
 
   // おみくじ画面の間だけページ自体を固定する（上下のスクロール／バウンス防止）。
   // 画面を離れたら外すので、履歴ページは通常どおりスクロールできる。
@@ -80,6 +83,9 @@ export default function DrawPage() {
         const status = await getAuthStatus()
         if (!status.loggedIn) {
           navigate('/login')
+        } else {
+          // 次のおみくじと声mp3を先に用意してもらう（カードと声を合わせるため）
+          prepareFortune().catch(() => {})
         }
       } catch {
         setErrorMessage('サーバーに接続できません。backend が起動しているか確認してください。')
@@ -93,6 +99,8 @@ export default function DrawPage() {
   const handleOmikujiClose = useCallback(() => {
     clearTimeout(autoCloseTimer.current)
     resultIdRef.current = null
+    cardShownIdRef.current = null
+    pendingVoiceRef.current = null
     voiceStateRef.current = 'none'
     stopVoicePlayback()
     setResult(null)
@@ -124,52 +132,49 @@ export default function DrawPage() {
     })
   }, [scheduleAutoClose])
 
-  // 引いた瞬間に、DBに保存されたまいの声mp3を読み込んで自動再生する。
-  // 音声は裏で変換されるので、できあがるまで短く待ってから取得して鳴らす。
-  // 次におみくじを引いたら、その新しい結果の保存済み音声が鳴る。
+  // 声の準備：DBのmp3ができあがるまで短い間隔で確認し、先読みしておく。
+  // 鳴らすのはカードが表示された瞬間（表示前にできたら待って、表示後にできたらすぐ）。
   // 「声で読む」は引いた直後のこの画面だけ（履歴では読まない）。
   const waitForVoiceAndAutoPlay = useCallback(async (drawn) => {
     const id = drawn.id
-    // すでにmp3があるときは、そのままDBから読み込んで鳴らす
-    if (drawn.hasVoice) {
-      if (soundOnRef.current && autoPlayedIdRef.current !== id) {
+    const ready = (updated) => {
+      if (resultIdRef.current !== id) return
+      pendingVoiceRef.current = updated
+      setResult(updated)
+      preloadVoice(updated)
+      if (cardShownIdRef.current === id && soundOnRef.current && autoPlayedIdRef.current !== id) {
         autoPlayedIdRef.current = id
-        playVoice(drawn, true)
+        playVoice(updated, true)
       }
+    }
+    if (drawn.hasVoice || drawn.voiceFailed) {
+      ready(drawn)
       return
     }
-    for (let i = 0; i < 60; i += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      // 次を引いていたら、古い結果の音声は鳴らさない
+    for (let i = 0; i < 400; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 150))
       if (resultIdRef.current !== id) return
       try {
         const updated = await getFortune(id)
-        if (resultIdRef.current !== id) return
-        if (updated.hasVoice) {
-          setResult(updated)
-          if (soundOnRef.current && autoPlayedIdRef.current !== id) {
-            autoPlayedIdRef.current = id
-            // DBのvoice_mp3をAPIから読み込んで、そのまま自動再生する
-            playVoice(updated, true)
-          }
-          return
-        }
-        if (updated.voiceFailed) {
-          // エンジンが無いときは待たずにブラウザ読み上げで自動再生する
-          if (soundOnRef.current && autoPlayedIdRef.current !== id) {
-            autoPlayedIdRef.current = id
-            playVoice(updated, true)
-          }
+        if (updated.hasVoice || updated.voiceFailed) {
+          ready(updated)
           return
         }
       } catch {
         return
       }
     }
-    // 長く待っても音声ができなければ、ブラウザ読み上げで自動再生する
-    if (resultIdRef.current === id && soundOnRef.current && autoPlayedIdRef.current !== id) {
+    ready(drawn)
+  }, [playVoice])
+
+  // カードが表示された瞬間に、準備できている声を鳴らす
+  const playPendingVoiceOnShow = useCallback(() => {
+    const id = resultIdRef.current
+    cardShownIdRef.current = id
+    const pending = pendingVoiceRef.current
+    if (pending && pending.id === id && soundOnRef.current && autoPlayedIdRef.current !== id) {
       autoPlayedIdRef.current = id
-      playVoice(drawn, true)
+      playVoice(pending, true)
     }
   }, [playVoice])
 
@@ -179,6 +184,8 @@ export default function DrawPage() {
     try {
       const drawn = await drawFortune('おみくじ')
       resultIdRef.current = drawn.id
+      cardShownIdRef.current = null
+      pendingVoiceRef.current = null
       voiceStateRef.current = 'none'
       clearTimeout(autoCloseTimer.current)
       setResult(drawn)
@@ -217,6 +224,7 @@ export default function DrawPage() {
   // カードが出るタイミングそのものに合わせるので、サーバーが遅くてもずれない。
   const handleOmikujiShow = useCallback((data) => {
     playPaperSound()
+    playPendingVoiceOnShow()
     if (data.rank === '大吉') {
       playDaikichiSound()
     }
@@ -225,7 +233,7 @@ export default function DrawPage() {
     if (voiceStateRef.current !== 'playing') {
       scheduleAutoClose(12000)
     }
-  }, [scheduleAutoClose])
+  }, [scheduleAutoClose, playPendingVoiceOnShow])
 
   // 抽選に失敗したら、予約したシュッを取り消す
   const handleOmikujiDrawError = useCallback(() => {
@@ -244,6 +252,8 @@ export default function DrawPage() {
     try {
       const drawn = await drawFortune('タロット')
       resultIdRef.current = drawn.id
+      cardShownIdRef.current = null
+      pendingVoiceRef.current = null
       voiceStateRef.current = 'none'
       clearTimeout(autoCloseTimer.current)
       waitForVoiceAndAutoPlay(drawn)
@@ -251,6 +261,7 @@ export default function DrawPage() {
         setResult(drawn)
         setDrawing(false)
         playPaperSound()
+        playPendingVoiceOnShow()
       }, 1100)
     } catch (error) {
       setDrawing(false)

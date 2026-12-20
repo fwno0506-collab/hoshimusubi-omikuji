@@ -56,6 +56,12 @@ public class FortuneController {
                 .body(mp3);
     }
 
+    // POST /api/fortunes/prepare … 次のおみくじと声mp3を先に用意しておく
+    @PostMapping("/prepare")
+    public void prepare(@AuthenticationPrincipal UserDetails user) {
+        fortuneService.prepareNext(user.getUsername());
+    }
+
     // POST /api/fortunes/draw … 占いを引いて保存する（種類は おみくじ／タロット）
     @PostMapping("/draw")
     public FortuneResultResponse draw(@AuthenticationPrincipal UserDetails user,

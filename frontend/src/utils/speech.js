@@ -8,6 +8,7 @@ let voiceAudio = null
 // 解錠（無音再生）の後処理が、あとから始まった本物の音声を止めないための目印
 let unlockToken = 0
 let currentVoiceId = null
+let loadedVoiceId = null
 let speechKeepAlive = null
 // 声の開始・終了の合図が、古い再生のものと混ざらないための目印
 let voiceCallbackToken = 0
@@ -63,6 +64,21 @@ export function prepareVoicePlayback() {
     }
   } catch {
     // 読み上げが無くても占いは止めない
+  }
+}
+
+// カードが出る前に、DBのmp3を先に読み込んでおく（表示の瞬間にすぐ鳴らすため）
+export function preloadVoice(result) {
+  if (!result.hasVoice || loadedVoiceId === result.id) return
+  try {
+    const audio = getVoiceAudio()
+    if (!audio.paused && !audio.ended) return
+    loadedVoiceId = result.id
+    audio.muted = false
+    audio.src = `/api/fortunes/${result.id}/voice`
+    audio.load()
+  } catch {
+    // 先読みできなくても、再生時に読み込む
   }
 }
 
@@ -133,8 +149,12 @@ export function speakFortune(result, { auto = false, onStart, onEnd } = {}) {
     }
     audio.pause()
     audio.muted = false
-    // DBのvoice_mp3を返すAPIから、そのまま読み込んで再生する
-    audio.src = `/api/fortunes/${result.id}/voice`
+    // DBのvoice_mp3を返すAPIから、そのまま読み込んで再生する。
+    // 先読み済みのときは読み込み直さない（カード表示の瞬間にすぐ鳴る）。
+    if (loadedVoiceId !== result.id) {
+      loadedVoiceId = result.id
+      audio.src = `/api/fortunes/${result.id}/voice`
+    }
     audio.currentTime = 0
     audio.play().catch(() => {
       if (currentVoiceId === result.id) currentVoiceId = null
